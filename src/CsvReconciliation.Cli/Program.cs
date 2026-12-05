@@ -1,4 +1,5 @@
 ﻿using CsvReconciliation.Core.Configuration;
+using CsvReconciliation.Core.Repositories;
 using CsvReconciliation.Core.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -20,6 +21,9 @@ internal class Program
         builder.Services.AddOptions<ReconciliationOptions>().Bind(builder.Configuration);
         builder.Services.AddSingleton<IValidateOptions<ReconciliationOptions>, ReconciliationOptionsValidator>();
 
+        // Repositories.
+        builder.Services.AddSingleton<IMatchingRuleRepository, JsonMatchingRuleRepository>();
+
         // Services.
         builder.Services.AddSingleton<IReconciliationService, ReconciliationService>();
 
@@ -40,6 +44,11 @@ internal class Program
                 logger.LogError("Invalid setting: {Failure}", failure);
             }
 
+            return 1;
+        }
+        catch (InvalidDataException ex)
+        {
+            logger.LogError("{Error}", ex.Message);
             return 1;
         }
         catch (Exception ex)
