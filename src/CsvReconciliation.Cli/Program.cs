@@ -25,6 +25,7 @@ internal class Program
         builder.Services.AddSingleton<IMatchingRuleRepository, JsonMatchingRuleRepository>();
 
         // Services.
+        builder.Services.AddSingleton<IRecordKeyBuilder, RecordKeyBuilder>();
         builder.Services.AddSingleton<IReconciliationService, ReconciliationService>();
 
         using var host = builder.Build();
