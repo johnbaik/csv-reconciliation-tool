@@ -1,7 +1,7 @@
 namespace CsvReconciliation.Core.Configuration;
 
 /// <summary>
-/// The tool's input settings, as listed in the assignment ("1. Input").
+/// The tool's input settings.
 /// Filled from the command line, e.g. --FolderA ./a --FolderB ./b --RulesPath rules.json
 /// </summary>
 public record ReconciliationOptions

@@ -10,7 +10,7 @@ public class JsonMatchingRuleRepository : IMatchingRuleRepository
 {
     private const int MaxMatchingFields = 2;
 
-    // camelCase property names, as in the assignment's examples ("matchingFields", "caseSensitive", "trim").
+    // The rules file uses camelCase names ("matchingFields", "caseSensitive", "trim").
     private static readonly JsonSerializerOptions jsonOptions = new JsonSerializerOptions(JsonSerializerDefaults.Web);
 
     public async Task<MatchingRule> LoadAsync(string path)
@@ -38,7 +38,7 @@ public class JsonMatchingRuleRepository : IMatchingRuleRepository
     }
 
     /// <summary>
-    /// The assignment allows a single-field match or a composite match of two fields.
+    /// A rule matches on a single field or on a composite of two fields.
     /// </summary>
     private static void Validate(MatchingRule rule, string path)
     {
