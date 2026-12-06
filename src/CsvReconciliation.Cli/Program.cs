@@ -58,6 +58,13 @@ internal class Program
             logger.LogError("{Error}", ex.Message);
             return 1;
         }
+        catch (InvalidOperationException ex) when (ex.InnerException is FormatException || ex.InnerException is ArgumentException)
+        {
+            // A setting value that cannot be converted to its type, e.g. --PairingMode Foo or --WorkerCount abc.
+            // The configuration binder throws this before the settings are validated.
+            logger.LogError("Invalid setting: {Error}", ex.Message);
+            return 1;
+        }
         catch (Exception ex)
         {
             logger.LogCritical(ex, "Reconciliation failed.");
