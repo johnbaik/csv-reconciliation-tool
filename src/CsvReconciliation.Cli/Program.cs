@@ -30,6 +30,7 @@ internal class Program
         builder.Services.AddSingleton<IRowKeyService, RowKeyService>();
         builder.Services.AddSingleton<IFilePairingService, FilePairingService>();
         builder.Services.AddSingleton<IRowComparisonService, RowComparisonService>();
+        builder.Services.AddSingleton<IPartitionService, PartitionService>();
         builder.Services.AddSingleton<IPairReconciliationService, PairReconciliationService>();
         builder.Services.AddSingleton<IReconciliationService, ReconciliationService>();
 

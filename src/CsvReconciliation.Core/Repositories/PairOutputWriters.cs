@@ -1,3 +1,5 @@
+using CsvReconciliation.Core.Models;
+
 namespace CsvReconciliation.Core.Repositories;
 
 /// <summary>
@@ -5,6 +7,10 @@ namespace CsvReconciliation.Core.Repositories;
 /// </summary>
 public class PairOutputWriters : IDisposable
 {
+    // The values of the Side column in errors.csv: which file the malformed row comes from.
+    public const string SideA = "A";
+    public const string SideB = "B";
+
     // The columns of errors.csv.
     public const string SideColumn = "Side";
     public const string RowNumberColumn = "RowNumber";
@@ -42,6 +48,21 @@ public class PairOutputWriters : IDisposable
     public static List<string> ErrorColumns()
     {
         return new List<string> { SideColumn, RowNumberColumn, ErrorColumn, RawTextColumn };
+    }
+
+    /// <summary>
+    /// Writes a malformed row to errors.csv.
+    /// </summary>
+    /// <param name="side">SideA or SideB: the file the row comes from.</param>
+    public void WriteMalformedRow(string side, CsvRow row)
+    {
+        Errors.WriteRow(new Dictionary<string, string>
+        {
+            [SideColumn] = side,
+            [RowNumberColumn] = row.RowNumber.ToString(),
+            [ErrorColumn] = row.Error ?? string.Empty,
+            [RawTextColumn] = row.RawText
+        });
     }
 
     public void Dispose()

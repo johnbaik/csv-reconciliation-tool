@@ -13,10 +13,6 @@ public class RowComparisonService : IRowComparisonService
     public const string ColumnPrefixA = "A.";
     public const string ColumnPrefixB = "B.";
 
-    // The values of the Side column in errors.csv.
-    private const string SideA = "A";
-    private const string SideB = "B";
-
     private readonly ICsvFileRepository csvFileRepository;
     private readonly IRowKeyService keyService;
     private readonly ILogger<RowComparisonService> logger;
@@ -83,7 +79,7 @@ public class RowComparisonService : IRowComparisonService
         {
             if (row.Error != null)
             {
-                WriteMalformedRow(writers.Errors, SideB, pathB, row);
+                LogAndWriteMalformedRow(writers, PairOutputWriters.SideB, pathB, row);
                 counts.MalformedRows++;
                 continue;
             }
@@ -117,7 +113,7 @@ public class RowComparisonService : IRowComparisonService
         {
             if (row.Error != null)
             {
-                WriteMalformedRow(writers.Errors, SideA, pathA, row);
+                LogAndWriteMalformedRow(writers, PairOutputWriters.SideA, pathA, row);
                 counts.MalformedRows++;
                 continue;
             }
@@ -160,17 +156,10 @@ public class RowComparisonService : IRowComparisonService
     /// <summary>
     /// A malformed row is logged, written to errors.csv and left out of the comparison.
     /// </summary>
-    private void WriteMalformedRow(CsvFileWriter errorsWriter, string side, string path, CsvRow row)
+    private void LogAndWriteMalformedRow(PairOutputWriters writers, string side, string path, CsvRow row)
     {
         logger.LogWarning("Malformed row {RowNumber} in {File}: {Error}", row.RowNumber, path, row.Error);
-
-        errorsWriter.WriteRow(new Dictionary<string, string>
-        {
-            [PairOutputWriters.SideColumn] = side,
-            [PairOutputWriters.RowNumberColumn] = row.RowNumber.ToString(),
-            [PairOutputWriters.ErrorColumn] = row.Error ?? string.Empty,
-            [PairOutputWriters.RawTextColumn] = row.RawText
-        });
+        writers.WriteMalformedRow(side, row);
     }
 
     /// <summary>

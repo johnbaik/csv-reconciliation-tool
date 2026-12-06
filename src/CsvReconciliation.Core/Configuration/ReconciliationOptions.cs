@@ -27,7 +27,7 @@ public record ReconciliationOptions
     public string OutputFolder { get; init; } = "output";
 
     /// <summary>
-    /// Optional. How many threads may work at the same time.
+    /// Optional. How many file pairs are reconciled at the same time.
     /// </summary>
     public int DegreeOfParallelism { get; init; } = Environment.ProcessorCount;
 
@@ -40,4 +40,15 @@ public record ReconciliationOptions
     /// Optional. True when the first line of each CSV file holds the column names.
     /// </summary>
     public bool HasHeader { get; init; } = true;
+
+    /// <summary>
+    /// Optional. A file pair with a file bigger than this, in megabytes, is split into WorkerCount parts
+    /// that are compared in parallel, so the whole file is never loaded in memory.
+    /// </summary>
+    public int LargeFileThresholdMb { get; init; } = 100;
+
+    /// <summary>
+    /// Optional. Into how many parts a large file pair is split, and how many of its parts are compared at the same time.
+    /// </summary>
+    public int WorkerCount { get; init; } = 4;
 }

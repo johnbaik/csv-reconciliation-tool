@@ -36,6 +36,16 @@ public class ReconciliationOptionsValidator : IValidateOptions<ReconciliationOpt
             errors.Add("Delimiter must not be empty.");
         }
 
+        if (options.LargeFileThresholdMb < 0)
+        {
+            errors.Add("LargeFileThresholdMb must be 0 or more.");
+        }
+
+        if (options.WorkerCount < 1)
+        {
+            errors.Add("WorkerCount must be 1 or more.");
+        }
+
         if (errors.Count > 0)
         {
             return ValidateOptionsResult.Fail(errors);
