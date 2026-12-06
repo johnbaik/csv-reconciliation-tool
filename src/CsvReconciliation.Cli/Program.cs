@@ -27,6 +27,7 @@ internal class Program
 
         // Services.
         builder.Services.AddSingleton<IRecordKeyBuilder, RecordKeyBuilder>();
+        builder.Services.AddSingleton<IFilePairingService, FilePairingService>();
         builder.Services.AddSingleton<IReconciliationService, ReconciliationService>();
 
         using var host = builder.Build();
