@@ -484,3 +484,4 @@ $RECYCLE.BIN/
 # Files the tool writes when it runs from the repository folder
 logs/
 output/
+.openidea
