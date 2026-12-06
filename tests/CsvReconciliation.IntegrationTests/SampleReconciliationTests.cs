@@ -9,7 +9,7 @@ namespace CsvReconciliation.IntegrationTests;
 
 /// <summary>
 /// Runs the whole tool on the sample folders (5 files in each folder) and compares every output file
-/// with the expected one in samples/[set]/expected.
+/// with the expected one in samples/[set]/expected (by file name) or samples/[set]/expected-all-against-all.
 /// </summary>
 [TestClass]
 public class SampleReconciliationTests
@@ -31,14 +31,19 @@ public class SampleReconciliationTests
     }
 
     [TestMethod]
-    [DataRow("invoices", "rules-invoice.json")]
-    [DataRow("customers", "rules-name.json")]
-    public async Task it_produces_the_expected_output_for_the_sample_folders(string sampleSet, string rulesFile)
+    [DataRow("invoices", "rules-invoice.json", PairingMode.ByFileName, "expected")]
+    [DataRow("customers", "rules-name.json", PairingMode.ByFileName, "expected")]
+    [DataRow("customers", "rules-name.json", PairingMode.AllAgainstAll, "expected-all-against-all")]
+    public async Task it_produces_the_expected_output_for_the_sample_folders(
+        string sampleSet,
+        string rulesFile,
+        PairingMode pairingMode,
+        string expectedFolderName)
     {
         // ARRANGE
         var sampleFolder = Path.Combine(samplesFolder, sampleSet);
-        var expectedFolder = Path.Combine(sampleFolder, "expected");
-        var service = CreateService(sampleFolder, Path.Combine(samplesFolder, rulesFile));
+        var expectedFolder = Path.Combine(sampleFolder, expectedFolderName);
+        var service = CreateService(sampleFolder, Path.Combine(samplesFolder, rulesFile), pairingMode);
 
         // ACT
         await service.RunAsync();
@@ -55,7 +60,7 @@ public class SampleReconciliationTests
         }
     }
 
-    private ReconciliationService CreateService(string sampleFolder, string rulesPath)
+    private ReconciliationService CreateService(string sampleFolder, string rulesPath, PairingMode pairingMode)
     {
         var options = Options.Create(new ReconciliationOptions
         {
@@ -63,7 +68,8 @@ public class SampleReconciliationTests
             FolderB = Path.Combine(sampleFolder, "FolderB"),
             RulesPath = rulesPath,
             OutputFolder = outputFolder,
-            DegreeOfParallelism = 4
+            DegreeOfParallelism = 4,
+            PairingMode = pairingMode
         });
 
         var csvFileRepository = new CsvFileRepository(options);

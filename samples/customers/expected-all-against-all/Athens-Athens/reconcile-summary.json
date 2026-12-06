@@ -1,0 +1,12 @@
+{
+  "fileName": "Athens-Athens.csv",
+  "counts": {
+    "totalA": 3,
+    "totalB": 3,
+    "matched": 2,
+    "onlyInA": 1,
+    "onlyInB": 1,
+    "malformedRows": 0
+  },
+  "processingTimeMs": 27
+}

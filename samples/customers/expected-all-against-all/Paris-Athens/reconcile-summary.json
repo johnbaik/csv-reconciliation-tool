@@ -1,0 +1,12 @@
+{
+  "fileName": "Paris-Athens.csv",
+  "counts": {
+    "totalA": 3,
+    "totalB": 3,
+    "matched": 0,
+    "onlyInA": 3,
+    "onlyInB": 3,
+    "malformedRows": 0
+  },
+  "processingTimeMs": 9
+}

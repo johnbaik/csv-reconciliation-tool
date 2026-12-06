@@ -1,0 +1,12 @@
+{
+  "fileName": "Lisbon-Lisbon.csv",
+  "counts": {
+    "totalA": 2,
+    "totalB": 2,
+    "matched": 2,
+    "onlyInA": 0,
+    "onlyInB": 0,
+    "malformedRows": 0
+  },
+  "processingTimeMs": 23
+}

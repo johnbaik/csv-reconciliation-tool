@@ -1,0 +1,12 @@
+{
+  "fileName": "Madrid-Athens.csv",
+  "counts": {
+    "totalA": 2,
+    "totalB": 3,
+    "matched": 0,
+    "onlyInA": 2,
+    "onlyInB": 3,
+    "malformedRows": 0
+  },
+  "processingTimeMs": 9
+}
