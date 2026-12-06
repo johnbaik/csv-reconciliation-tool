@@ -8,20 +8,23 @@ public class ReconciliationOptionsValidatorTests
     private readonly ReconciliationOptionsValidator validator = new ReconciliationOptionsValidator();
 
     [TestMethod]
-    public void Validate_ExistingFoldersAndRulesFile_Succeeds()
+    public void it_accepts_existing_folders_and_rules_file()
     {
+        // ARRANGE
         var rulesPath = Path.GetTempFileName();
+        var options = new ReconciliationOptions
+        {
+            FolderA = Path.GetTempPath(),
+            FolderB = Path.GetTempPath(),
+            RulesPath = rulesPath,
+        };
+
         try
         {
-            var options = new ReconciliationOptions
-            {
-                FolderA = Path.GetTempPath(),
-                FolderB = Path.GetTempPath(),
-                RulesPath = rulesPath,
-            };
-
+            // ACT
             var result = validator.Validate(name: null, options);
 
+            // ASSERT
             Assert.IsTrue(result.Succeeded);
         }
         finally
@@ -31,9 +34,10 @@ public class ReconciliationOptionsValidatorTests
     }
 
     [TestMethod]
-    public void Validate_MissingFoldersAndRulesFile_ReportsEachOne()
+    public void it_reports_each_missing_folder_and_rules_file()
     {
-        var missing = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        // ARRANGE
+        var missing = Path.Combine(Path.GetTempPath(), "folder-that-does-not-exist");
         var options = new ReconciliationOptions
         {
             FolderA = missing,
@@ -41,8 +45,10 @@ public class ReconciliationOptionsValidatorTests
             RulesPath = Path.Combine(missing, "rules.json"),
         };
 
+        // ACT
         var result = validator.Validate(name: null, options);
 
+        // ASSERT
         Assert.IsTrue(result.Failed);
         Assert.HasCount(3, result.Failures!);
     }

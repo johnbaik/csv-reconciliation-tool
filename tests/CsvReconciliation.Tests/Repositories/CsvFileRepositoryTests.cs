@@ -7,70 +7,75 @@ namespace CsvReconciliation.Tests.Repositories;
 [TestClass]
 public class CsvFileRepositoryTests
 {
+    private string folder = string.Empty;
     private string csvPath = string.Empty;
 
     [TestInitialize]
-    public void CreateCsvFilePath()
+    public void CreateFolder()
     {
-        csvPath = Path.Combine(Path.GetTempPath(), $"data-{Guid.NewGuid():N}.csv");
+        folder = Directory.CreateTempSubdirectory().FullName;
+        csvPath = Path.Combine(folder, "data.csv");
     }
 
     [TestCleanup]
-    public void DeleteCsvFile()
+    public void DeleteFolder()
     {
-        File.Delete(csvPath);
+        Directory.Delete(folder, recursive: true);
     }
 
     [TestMethod]
-    public void ListCsvFiles_ReturnsOnlyCsvFilesSortedByName()
+    public void it_lists_only_the_csv_files_sorted_by_name()
     {
-        var folder = Directory.CreateTempSubdirectory().FullName;
+        // ARRANGE
+        File.WriteAllText(Path.Combine(folder, "Orders.csv"), string.Empty);
+        File.WriteAllText(Path.Combine(folder, "Customers.csv"), string.Empty);
+        File.WriteAllText(Path.Combine(folder, "notes.txt"), string.Empty);
 
-        try
-        {
-            File.WriteAllText(Path.Combine(folder, "Orders.csv"), string.Empty);
-            File.WriteAllText(Path.Combine(folder, "Customers.csv"), string.Empty);
-            File.WriteAllText(Path.Combine(folder, "notes.txt"), string.Empty);
+        // ACT
+        var files = CreateRepository().ListCsvFiles(folder);
 
-            var files = CreateRepository().ListCsvFiles(folder);
-
-            CollectionAssert.AreEqual(
-                new[] { Path.Combine(folder, "Customers.csv"), Path.Combine(folder, "Orders.csv") },
-                files);
-        }
-        finally
-        {
-            Directory.Delete(folder, recursive: true);
-        }
+        // ASSERT
+        CollectionAssert.AreEqual(
+            new[] { Path.Combine(folder, "Customers.csv"), Path.Combine(folder, "Orders.csv") },
+            files);
     }
 
     [TestMethod]
-    public void ReadColumns_WithHeader_ReturnsHeaderNames()
+    public void it_reads_the_column_names_from_the_header()
     {
+        // ARRANGE
         File.WriteAllText(csvPath, "InvoiceId,Amount\nINV-1,10\n");
 
+        // ACT
         var columns = CreateRepository().ReadColumns(csvPath);
 
+        // ASSERT
         CollectionAssert.AreEqual(new[] { "InvoiceId", "Amount" }, columns);
     }
 
     [TestMethod]
-    public void ReadColumns_WithoutHeader_NamesColumnsByPosition()
+    public void it_names_the_columns_by_position_when_there_is_no_header()
     {
+        // ARRANGE
         File.WriteAllText(csvPath, "INV-1,10\n");
 
+        // ACT
         var columns = CreateRepository(hasHeader: false).ReadColumns(csvPath);
 
+        // ASSERT
         CollectionAssert.AreEqual(new[] { "Column1", "Column2" }, columns);
     }
 
     [TestMethod]
-    public void ReadRows_WithHeader_ReturnsValuesByColumnName()
+    public void it_reads_the_values_of_each_row_by_column_name()
     {
+        // ARRANGE
         File.WriteAllText(csvPath, "InvoiceId,Amount\nINV-1,10\nINV-2,20\n");
 
+        // ACT
         var rows = CreateRepository().ReadRows(csvPath).ToList();
 
+        // ASSERT
         Assert.HasCount(2, rows);
         Assert.AreEqual("INV-1", rows[0].Values["InvoiceId"]);
         Assert.AreEqual("10", rows[0].Values["Amount"]);
@@ -80,43 +85,55 @@ public class CsvFileRepositoryTests
     }
 
     [TestMethod]
-    public void ReadRows_WithoutHeader_FirstRowIsARecord()
+    public void it_reads_the_first_row_as_data_when_there_is_no_header()
     {
+        // ARRANGE
         File.WriteAllText(csvPath, "INV-1,10\nINV-2,20\n");
 
+        // ACT
         var rows = CreateRepository(hasHeader: false).ReadRows(csvPath).ToList();
 
+        // ASSERT
         Assert.HasCount(2, rows);
         Assert.AreEqual("INV-1", rows[0].Values["Column1"]);
     }
 
     [TestMethod]
-    public void ReadRows_OtherDelimiter_SplitsOnIt()
+    public void it_splits_the_fields_on_the_configured_delimiter()
     {
+        // ARRANGE
         File.WriteAllText(csvPath, "InvoiceId;Amount\nINV-1;10,50\n");
 
+        // ACT
         var rows = CreateRepository(delimiter: ";").ReadRows(csvPath).ToList();
 
+        // ASSERT
         Assert.AreEqual("10,50", rows[0].Values["Amount"]);
     }
 
     [TestMethod]
-    public void ReadRows_QuotedFieldWithDelimiter_IsOneValue()
+    public void it_reads_a_quoted_field_with_the_delimiter_inside_as_one_value()
     {
+        // ARRANGE
         File.WriteAllText(csvPath, "Name,City\n\"Smith, John\",Athens\n");
 
+        // ACT
         var rows = CreateRepository().ReadRows(csvPath).ToList();
 
+        // ASSERT
         Assert.AreEqual("Smith, John", rows[0].Values["Name"]);
     }
 
     [TestMethod]
-    public void ReadRows_WrongNumberOfFields_ReturnsMalformedRowAndContinues()
+    public void it_returns_a_row_with_the_wrong_number_of_fields_as_malformed_and_continues()
     {
+        // ARRANGE
         File.WriteAllText(csvPath, "InvoiceId,Amount\nINV-1,10,extra\nINV-2,20\n");
 
+        // ACT
         var rows = CreateRepository().ReadRows(csvPath).ToList();
 
+        // ASSERT
         Assert.HasCount(2, rows);
         Assert.IsNotNull(rows[0].Error);
         Assert.AreEqual("INV-1,10,extra", rows[0].RawText);
@@ -125,12 +142,15 @@ public class CsvFileRepositoryTests
     }
 
     [TestMethod]
-    public void ReadRows_MisplacedQuote_ReturnsMalformedRowAndContinues()
+    public void it_returns_a_row_with_a_misplaced_quote_as_malformed_and_continues()
     {
+        // ARRANGE
         File.WriteAllText(csvPath, "InvoiceId,Amount\nINV\"1,10\nINV-2,20\n");
 
+        // ACT
         var rows = CreateRepository().ReadRows(csvPath).ToList();
 
+        // ASSERT
         Assert.HasCount(2, rows);
         Assert.IsNotNull(rows[0].Error);
         Assert.IsNull(rows[1].Error);
@@ -138,70 +158,84 @@ public class CsvFileRepositoryTests
     }
 
     [TestMethod]
-    public void ReadRows_EmptyFile_ReturnsNoRows()
+    public void it_returns_no_rows_for_an_empty_file()
     {
+        // ARRANGE
         File.WriteAllText(csvPath, string.Empty);
 
+        // ACT
         var rows = CreateRepository().ReadRows(csvPath).ToList();
 
+        // ASSERT
         Assert.IsEmpty(rows);
     }
 
     [TestMethod]
-    public void CreateWriter_WritesHeaderAndRowsInColumnOrder()
+    public void it_writes_the_header_and_the_rows_in_column_order()
     {
-        using (var writer = CreateRepository().CreateWriter(csvPath, new List<string> { "InvoiceId", "Amount" }))
+        // ARRANGE
+        var columns = new List<string> { "InvoiceId", "Amount" };
+        var row = new Dictionary<string, string> { ["Amount"] = "10", ["InvoiceId"] = "INV-1" };
+
+        // ACT
+        using (var writer = CreateRepository().CreateWriter(csvPath, columns))
         {
-            writer.WriteRow(new Dictionary<string, string> { ["Amount"] = "10", ["InvoiceId"] = "INV-1" });
+            writer.WriteRow(row);
         }
 
+        // ASSERT
         Assert.AreEqual("InvoiceId,Amount\r\nINV-1,10\r\n", File.ReadAllText(csvPath));
     }
 
     [TestMethod]
-    public void CreateWriter_MissingColumn_IsWrittenEmpty()
+    public void it_writes_a_missing_column_as_an_empty_value()
     {
-        using (var writer = CreateRepository().CreateWriter(csvPath, new List<string> { "InvoiceId", "Amount" }))
+        // ARRANGE
+        var columns = new List<string> { "InvoiceId", "Amount" };
+        var row = new Dictionary<string, string> { ["InvoiceId"] = "INV-1" };
+
+        // ACT
+        using (var writer = CreateRepository().CreateWriter(csvPath, columns))
         {
-            writer.WriteRow(new Dictionary<string, string> { ["InvoiceId"] = "INV-1" });
+            writer.WriteRow(row);
         }
 
+        // ASSERT
         Assert.AreEqual("InvoiceId,Amount\r\nINV-1,\r\n", File.ReadAllText(csvPath));
     }
 
     [TestMethod]
-    public void CreateWriter_ValueWithDelimiter_IsQuotedAndReadsBack()
+    public void it_quotes_a_value_with_the_delimiter_so_it_reads_back_the_same()
     {
+        // ARRANGE
         var repository = CreateRepository();
+        var row = new Dictionary<string, string> { ["Name"] = "Smith, John" };
 
+        // ACT
         using (var writer = repository.CreateWriter(csvPath, new List<string> { "Name" }))
         {
-            writer.WriteRow(new Dictionary<string, string> { ["Name"] = "Smith, John" });
+            writer.WriteRow(row);
         }
 
+        // ASSERT
         var rows = repository.ReadRows(csvPath).ToList();
         Assert.AreEqual("Smith, John", rows[0].Values["Name"]);
     }
 
     [TestMethod]
-    public void CreateWriter_MissingFolder_IsCreated()
+    public void it_creates_the_output_folder_when_it_does_not_exist()
     {
-        var folder = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
-        var path = Path.Combine(folder, "out.csv");
+        // ARRANGE
+        var path = Path.Combine(folder, "missing-folder", "out.csv");
 
-        try
+        // ACT
+        using (var writer = CreateRepository().CreateWriter(path, new List<string> { "InvoiceId" }))
         {
-            using (var writer = CreateRepository().CreateWriter(path, new List<string> { "InvoiceId" }))
-            {
-                writer.WriteRow(new Dictionary<string, string> { ["InvoiceId"] = "INV-1" });
-            }
+            writer.WriteRow(new Dictionary<string, string> { ["InvoiceId"] = "INV-1" });
+        }
 
-            Assert.IsTrue(File.Exists(path));
-        }
-        finally
-        {
-            Directory.Delete(folder, recursive: true);
-        }
+        // ASSERT
+        Assert.IsTrue(File.Exists(path));
     }
 
     private static CsvFileRepository CreateRepository(bool hasHeader = true, string delimiter = ",")

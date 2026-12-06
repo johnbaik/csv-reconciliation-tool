@@ -8,13 +8,16 @@ public class FilePairingServiceTests
     private readonly FilePairingService pairingService = new FilePairingService();
 
     [TestMethod]
-    public void PairByFileName_SameNames_PairsThem()
+    public void it_pairs_files_with_the_same_name()
     {
+        // ARRANGE
         var filesA = new List<string> { "/a/Customers.csv", "/a/Orders.csv" };
         var filesB = new List<string> { "/b/Customers.csv", "/b/Orders.csv" };
 
+        // ACT
         var pairs = pairingService.PairByFileName(filesA, filesB);
 
+        // ASSERT
         Assert.HasCount(2, pairs);
         Assert.AreEqual("Customers.csv", pairs[0].Name);
         Assert.AreEqual("/a/Customers.csv", pairs[0].PathA);
@@ -25,13 +28,16 @@ public class FilePairingServiceTests
     }
 
     [TestMethod]
-    public void PairByFileName_FileOnlyInFolderA_IsMissingInB()
+    public void it_reports_a_file_only_in_folder_a_as_missing_in_folder_b()
     {
+        // ARRANGE
         var filesA = new List<string> { "/a/Orders.csv", "/a/Refunds.csv" };
         var filesB = new List<string> { "/b/Orders.csv" };
 
+        // ACT
         var pairs = pairingService.PairByFileName(filesA, filesB);
 
+        // ASSERT
         Assert.HasCount(2, pairs);
         Assert.AreEqual("Refunds.csv", pairs[1].Name);
         Assert.AreEqual("/a/Refunds.csv", pairs[1].PathA);
@@ -39,13 +45,16 @@ public class FilePairingServiceTests
     }
 
     [TestMethod]
-    public void PairByFileName_FileOnlyInFolderB_IsMissingInA()
+    public void it_reports_a_file_only_in_folder_b_as_missing_in_folder_a()
     {
+        // ARRANGE
         var filesA = new List<string> { "/a/Orders.csv" };
         var filesB = new List<string> { "/b/Orders.csv", "/b/Refunds.csv" };
 
+        // ACT
         var pairs = pairingService.PairByFileName(filesA, filesB);
 
+        // ASSERT
         Assert.HasCount(2, pairs);
         Assert.AreEqual("Refunds.csv", pairs[1].Name);
         Assert.IsNull(pairs[1].PathA);
@@ -53,10 +62,16 @@ public class FilePairingServiceTests
     }
 
     [TestMethod]
-    public void PairByFileName_NoFiles_ReturnsNoPairs()
+    public void it_returns_no_pairs_when_there_are_no_files()
     {
-        var pairs = pairingService.PairByFileName(new List<string>(), new List<string>());
+        // ARRANGE
+        var filesA = new List<string>();
+        var filesB = new List<string>();
 
+        // ACT
+        var pairs = pairingService.PairByFileName(filesA, filesB);
+
+        // ASSERT
         Assert.IsEmpty(pairs);
     }
 }
