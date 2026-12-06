@@ -122,6 +122,34 @@ public class ReconciliationServiceTests
         Assert.AreEqual(0, root.GetProperty("missingFiles").GetArrayLength());
     }
 
+    [TestMethod]
+    public async Task it_skips_the_pairs_whose_files_do_not_have_the_rule_fields()
+    {
+        // ARRANGE
+        WriteFile("A/Orders.csv", "InvoiceId\nINV-1\n");
+        WriteFile("B/Orders.csv", "InvoiceId\nINV-1\n");
+        WriteFile("B/Customers.csv", "FirstName,LastName\nJohn,Smith\n");
+        WriteFile("rules.json", """{ "matchingFields": ["InvoiceId"] }""");
+
+        var service = CreateService(largeFileThresholdMb: 100, "output", PairingMode.AllAgainstAll);
+
+        // ACT
+        await service.RunAsync();
+
+        // ASSERT
+        CollectionAssert.AreEquivalent(
+            new[] { "Orders-Orders" },
+            Directory.GetDirectories(Path.Combine(folder, "output")).Select(Path.GetFileName).ToList());
+
+        using var summary = JsonDocument.Parse(File.ReadAllText(Path.Combine(folder, "output", "global-summary.json")));
+        var files = summary.RootElement.GetProperty("files");
+
+        Assert.AreEqual(2, files.GetArrayLength());
+        Assert.AreEqual("Orders-Customers.csv", files[0].GetProperty("fileName").GetString());
+        StringAssert.StartsWith(files[0].GetProperty("error").GetString(), "InvoiceId is not a column of");
+        Assert.AreEqual(1, summary.RootElement.GetProperty("totals").GetProperty("matched").GetInt32());
+    }
+
     private ReconciliationService CreateService(int largeFileThresholdMb, string outputFolderName, PairingMode pairingMode = PairingMode.ByFileName)
     {
         var options = Options.Create(new ReconciliationOptions

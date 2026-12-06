@@ -120,6 +120,39 @@ public class PairReconciliationServiceTests
         Assert.AreEqual(0, summary.Counts.Matched);
     }
 
+    [TestMethod]
+    public void it_skips_the_pair_when_a_rule_field_is_not_a_column_of_a_file()
+    {
+        // ARRANGE
+        var pairService = CreateService(largeFileThresholdMb: 100);
+        var pair = Pair("InvoiceId,Amount\nINV-1,10\n", "Invoice Id,Amount\nINV-1,10\n");
+
+        // ACT
+        var summary = pairService.Reconcile(pair, Rule("InvoiceId"));
+
+        // ASSERT
+        Assert.IsNotNull(summary.Error);
+        StringAssert.StartsWith(summary.Error, "InvoiceId is not a column of");
+        StringAssert.EndsWith(summary.Error, "b-orders.csv");
+        Assert.AreEqual(0, summary.Counts.TotalA);
+        Assert.IsFalse(Directory.Exists(Path.Combine(outputFolder, "Orders")));
+    }
+
+    [TestMethod]
+    public void it_skips_the_pair_when_one_field_of_a_composite_rule_is_missing()
+    {
+        // ARRANGE
+        var pairService = CreateService(largeFileThresholdMb: 100);
+        var pair = Pair("FirstName,LastName\nJohn,Smith\n", "FirstName,Surname\nJohn,Smith\n");
+
+        // ACT
+        var summary = pairService.Reconcile(pair, Rule("FirstName", "LastName"));
+
+        // ASSERT
+        Assert.IsNotNull(summary.Error);
+        StringAssert.StartsWith(summary.Error, "LastName is not a column of");
+    }
+
     private PairReconciliationService CreateService(int largeFileThresholdMb)
     {
         var options = Options.Create(new ReconciliationOptions

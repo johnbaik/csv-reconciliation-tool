@@ -49,8 +49,20 @@ public class PairReconciliationService : IPairReconciliationService
 
         try
         {
+            var columnsA = csvFileRepository.ReadColumns(pair.PathA);
+            var columnsB = csvFileRepository.ReadColumns(pair.PathB);
+
+            // Without a rule field, every row of the file would get an empty key and the result would mean nothing,
+            // so the pair is not compared. This is checked before any output file is created.
+            var missingField = FindMissingRuleField(rule, columnsA, pair.PathA) ?? FindMissingRuleField(rule, columnsB, pair.PathB);
+            if (missingField != null)
+            {
+                logger.LogWarning("{MissingField}: the pair {FileName} is skipped.", missingField, pair.Name);
+                return new PairSummary { FileName = pair.Name, ProcessingTimeMs = stopwatch.ElapsedMilliseconds, Error = missingField };
+            }
+
             var outputFolder = Path.Combine(options.OutputFolder, GetOutputFolderName(pair.Name));
-            var columns = CombineColumns(csvFileRepository.ReadColumns(pair.PathA), csvFileRepository.ReadColumns(pair.PathB));
+            var columns = CombineColumns(columnsA, columnsB);
 
             RowCounts counts;
             using (var writers = CreateWriters(outputFolder, columns))
@@ -88,6 +100,22 @@ public class PairReconciliationService : IPairReconciliationService
         {
             return CreateFailedSummary(pair, ex, stopwatch);
         }
+    }
+
+    /// <summary>
+    /// Returns a message for the first field of the rule that is not a column of the file, or null when all of them are.
+    /// </summary>
+    private static string? FindMissingRuleField(MatchingRule rule, List<string> columns, string path)
+    {
+        foreach (var field in rule.MatchingFields)
+        {
+            if (!columns.Contains(field))
+            {
+                return $"{field} is not a column of {path}";
+            }
+        }
+
+        return null;
     }
 
     /// <summary>
