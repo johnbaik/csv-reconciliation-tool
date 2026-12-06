@@ -19,6 +19,13 @@ public class CsvFileRepository : ICsvFileRepository
         this.options = options.Value;
     }
 
+    public List<string> ListCsvFiles(string folder)
+    {
+        var files = Directory.GetFiles(folder, "*.csv").ToList();
+        files.Sort();
+        return files;
+    }
+
     public List<string> ReadColumns(string path)
     {
         using var reader = new StreamReader(path);

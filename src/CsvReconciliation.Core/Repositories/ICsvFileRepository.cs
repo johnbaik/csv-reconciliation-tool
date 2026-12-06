@@ -8,6 +8,11 @@ namespace CsvReconciliation.Core.Repositories;
 public interface ICsvFileRepository
 {
     /// <summary>
+    /// The paths of the .csv files in a folder, sorted by name.
+    /// </summary>
+    List<string> ListCsvFiles(string folder);
+
+    /// <summary>
     /// The file's column names: the header row, or Column1, Column2, ... when the files have no header.
     /// </summary>
     List<string> ReadColumns(string path);

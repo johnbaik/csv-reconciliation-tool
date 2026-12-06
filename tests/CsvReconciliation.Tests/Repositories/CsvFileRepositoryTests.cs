@@ -22,6 +22,29 @@ public class CsvFileRepositoryTests
     }
 
     [TestMethod]
+    public void ListCsvFiles_ReturnsOnlyCsvFilesSortedByName()
+    {
+        var folder = Directory.CreateTempSubdirectory().FullName;
+
+        try
+        {
+            File.WriteAllText(Path.Combine(folder, "Orders.csv"), string.Empty);
+            File.WriteAllText(Path.Combine(folder, "Customers.csv"), string.Empty);
+            File.WriteAllText(Path.Combine(folder, "notes.txt"), string.Empty);
+
+            var files = CreateRepository().ListCsvFiles(folder);
+
+            CollectionAssert.AreEqual(
+                new[] { Path.Combine(folder, "Customers.csv"), Path.Combine(folder, "Orders.csv") },
+                files);
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [TestMethod]
     public void ReadColumns_WithHeader_ReturnsHeaderNames()
     {
         File.WriteAllText(csvPath, "InvoiceId,Amount\nINV-1,10\n");
