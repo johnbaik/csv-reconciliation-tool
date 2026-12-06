@@ -23,6 +23,7 @@ internal class Program
 
         // Repositories.
         builder.Services.AddSingleton<IMatchingRuleRepository, JsonMatchingRuleRepository>();
+        builder.Services.AddSingleton<ICsvFileRepository, CsvFileRepository>();
 
         // Services.
         builder.Services.AddSingleton<IRecordKeyBuilder, RecordKeyBuilder>();
