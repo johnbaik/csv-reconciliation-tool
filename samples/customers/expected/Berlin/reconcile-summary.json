@@ -1,0 +1,12 @@
+{
+  "fileName": "Berlin.csv",
+  "counts": {
+    "totalA": 2,
+    "totalB": 2,
+    "matched": 1,
+    "onlyInA": 1,
+    "onlyInB": 1,
+    "malformedRows": 0
+  },
+  "processingTimeMs": 11
+}

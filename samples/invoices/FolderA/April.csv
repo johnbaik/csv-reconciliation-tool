@@ -1,0 +1,6 @@
+InvoiceId,Customer,Amount
+INV-301,Acme,10.00
+INV-301,Acme,10.00
+INV-302,Globex,20.00,extra
+INV-303,Init"ech,30.00
+INV-304,Umbrella,40.00

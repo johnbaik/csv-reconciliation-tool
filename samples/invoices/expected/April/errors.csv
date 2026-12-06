@@ -1,0 +1,4 @@
+Side,RowNumber,Error,RawText
+B,4,"The row has 1 fields, but there are 3 columns.",INV-305
+A,4,"The row has 4 fields, but there are 3 columns.","INV-302,Globex,20.00,extra"
+A,5,The row has a misplaced quote.,"INV-303,Init""ech,30.00"

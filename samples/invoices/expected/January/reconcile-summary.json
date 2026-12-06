@@ -1,0 +1,12 @@
+{
+  "fileName": "January.csv",
+  "counts": {
+    "totalA": 4,
+    "totalB": 4,
+    "matched": 3,
+    "onlyInA": 1,
+    "onlyInB": 1,
+    "malformedRows": 0
+  },
+  "processingTimeMs": 10
+}

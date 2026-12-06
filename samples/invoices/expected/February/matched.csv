@@ -1,0 +1,4 @@
+A.InvoiceId,A.Customer,A.Amount,B.InvoiceId,B.Customer,B.Amount
+inv-101,Acme,10.00,INV-101,Acme,10.00
+" INV-102 ",Globex,20.00,INV-102,Globex,20.00
+INV-103,Initech,30.00,"Inv-103 ",Initech,30.00

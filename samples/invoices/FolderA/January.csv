@@ -1,0 +1,5 @@
+InvoiceId,Customer,Amount
+INV-001,Acme,100.00
+INV-002,Globex,250.50
+INV-003,Initech,75.00
+INV-004,Umbrella,980.00

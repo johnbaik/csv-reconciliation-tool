@@ -1,0 +1,3 @@
+A.InvoiceId,A.Customer,A.Amount,B.InvoiceId,B.Customer,B.Amount
+INV-301,Acme,10.00,INV-301,Acme,10.00
+INV-304,Umbrella,40.00,INV-304,Umbrella,40.00

@@ -1,0 +1,2 @@
+A.InvoiceId,A.Customer,A.Amount,A.Currency,B.InvoiceId,B.Customer,B.Amount,B.Currency
+INV-201,Acme,15.00,,INV-201,Acme,,EUR

@@ -1,0 +1,4 @@
+InvoiceId,Customer,Amount
+inv-101,Acme,10.00
+ INV-102 ,Globex,20.00
+INV-103,Initech,30.00

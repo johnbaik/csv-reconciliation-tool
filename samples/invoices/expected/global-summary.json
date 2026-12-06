@@ -1,0 +1,72 @@
+{
+  "pairingMode": "ByFileName",
+  "totals": {
+    "totalA": 12,
+    "totalB": 11,
+    "matched": 9,
+    "onlyInA": 3,
+    "onlyInB": 2,
+    "malformedRows": 3
+  },
+  "processingTimeMs": 51,
+  "files": [
+    {
+      "fileName": "April.csv",
+      "counts": {
+        "totalA": 3,
+        "totalB": 2,
+        "matched": 2,
+        "onlyInA": 1,
+        "onlyInB": 0,
+        "malformedRows": 3
+      },
+      "processingTimeMs": 10
+    },
+    {
+      "fileName": "February.csv",
+      "counts": {
+        "totalA": 3,
+        "totalB": 3,
+        "matched": 3,
+        "onlyInA": 0,
+        "onlyInB": 0,
+        "malformedRows": 0
+      },
+      "processingTimeMs": 10
+    },
+    {
+      "fileName": "January.csv",
+      "counts": {
+        "totalA": 4,
+        "totalB": 4,
+        "matched": 3,
+        "onlyInA": 1,
+        "onlyInB": 1,
+        "malformedRows": 0
+      },
+      "processingTimeMs": 10
+    },
+    {
+      "fileName": "March.csv",
+      "counts": {
+        "totalA": 2,
+        "totalB": 2,
+        "matched": 1,
+        "onlyInA": 1,
+        "onlyInB": 1,
+        "malformedRows": 0
+      },
+      "processingTimeMs": 10
+    }
+  ],
+  "missingFiles": [
+    {
+      "fileName": "May.csv",
+      "missingIn": "FolderB"
+    },
+    {
+      "fileName": "June.csv",
+      "missingIn": "FolderA"
+    }
+  ]
+}

@@ -1,0 +1,75 @@
+{
+  "pairingMode": "ByFileName",
+  "totals": {
+    "totalA": 12,
+    "totalB": 11,
+    "matched": 9,
+    "onlyInA": 3,
+    "onlyInB": 2,
+    "malformedRows": 0
+  },
+  "processingTimeMs": 52,
+  "files": [
+    {
+      "fileName": "Athens.csv",
+      "counts": {
+        "totalA": 3,
+        "totalB": 3,
+        "matched": 2,
+        "onlyInA": 1,
+        "onlyInB": 1,
+        "malformedRows": 0
+      },
+      "processingTimeMs": 11
+    },
+    {
+      "fileName": "Berlin.csv",
+      "counts": {
+        "totalA": 2,
+        "totalB": 2,
+        "matched": 1,
+        "onlyInA": 1,
+        "onlyInB": 1,
+        "malformedRows": 0
+      },
+      "processingTimeMs": 11
+    },
+    {
+      "fileName": "Lisbon.csv",
+      "counts": {
+        "totalA": 2,
+        "totalB": 2,
+        "matched": 2,
+        "onlyInA": 0,
+        "onlyInB": 0,
+        "malformedRows": 0
+      },
+      "processingTimeMs": 11
+    },
+    {
+      "fileName": "Madrid.csv",
+      "counts": {
+        "totalA": 2,
+        "totalB": 2,
+        "matched": 2,
+        "onlyInA": 0,
+        "onlyInB": 0,
+        "malformedRows": 0
+      },
+      "processingTimeMs": 11
+    },
+    {
+      "fileName": "Paris.csv",
+      "counts": {
+        "totalA": 3,
+        "totalB": 2,
+        "matched": 2,
+        "onlyInA": 1,
+        "onlyInB": 0,
+        "malformedRows": 0
+      },
+      "processingTimeMs": 10
+    }
+  ],
+  "missingFiles": []
+}

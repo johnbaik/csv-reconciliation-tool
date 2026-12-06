@@ -1,0 +1,4 @@
+InvoiceId,Customer,Amount
+INV-301,Acme,10.00
+INV-304,Umbrella,40.00
+INV-305
