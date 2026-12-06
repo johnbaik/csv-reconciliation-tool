@@ -3,7 +3,7 @@ using CsvReconciliation.Core.Models;
 namespace CsvReconciliation.Core.Repositories;
 
 /// <summary>
-/// Reads CSV files, using the delimiter and header settings.
+/// Reads and writes CSV files, using the delimiter and header settings.
 /// </summary>
 public interface ICsvFileRepository
 {
@@ -17,4 +17,10 @@ public interface ICsvFileRepository
     /// Malformed rows are returned too, with their Error set.
     /// </summary>
     IEnumerable<CsvRow> ReadRows(string path);
+
+    /// <summary>
+    /// Creates a CSV file with the given columns and returns a writer for its rows.
+    /// The caller disposes the writer to close the file.
+    /// </summary>
+    CsvFileWriter CreateWriter(string path, List<string> columns);
 }

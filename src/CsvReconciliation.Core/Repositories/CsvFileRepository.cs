@@ -8,7 +8,7 @@ using Microsoft.Extensions.Options;
 namespace CsvReconciliation.Core.Repositories;
 
 /// <summary>
-/// Reads CSV files with CsvHelper.
+/// Reads and writes CSV files with CsvHelper.
 /// </summary>
 public class CsvFileRepository : ICsvFileRepository
 {
@@ -93,6 +93,11 @@ public class CsvFileRepository : ICsvFileRepository
 
             yield return new CsvRow { RowNumber = rowNumber, RawText = rawText, Values = values };
         }
+    }
+
+    public CsvFileWriter CreateWriter(string path, List<string> columns)
+    {
+        return new CsvFileWriter(path, columns, options.Delimiter);
     }
 
     private CsvConfiguration CreateConfiguration()

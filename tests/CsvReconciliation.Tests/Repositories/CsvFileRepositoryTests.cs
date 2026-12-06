@@ -124,6 +124,63 @@ public class CsvFileRepositoryTests
         Assert.IsEmpty(rows);
     }
 
+    [TestMethod]
+    public void CreateWriter_WritesHeaderAndRowsInColumnOrder()
+    {
+        using (var writer = CreateRepository().CreateWriter(csvPath, new List<string> { "InvoiceId", "Amount" }))
+        {
+            writer.WriteRow(new Dictionary<string, string> { ["Amount"] = "10", ["InvoiceId"] = "INV-1" });
+        }
+
+        Assert.AreEqual("InvoiceId,Amount\r\nINV-1,10\r\n", File.ReadAllText(csvPath));
+    }
+
+    [TestMethod]
+    public void CreateWriter_MissingColumn_IsWrittenEmpty()
+    {
+        using (var writer = CreateRepository().CreateWriter(csvPath, new List<string> { "InvoiceId", "Amount" }))
+        {
+            writer.WriteRow(new Dictionary<string, string> { ["InvoiceId"] = "INV-1" });
+        }
+
+        Assert.AreEqual("InvoiceId,Amount\r\nINV-1,\r\n", File.ReadAllText(csvPath));
+    }
+
+    [TestMethod]
+    public void CreateWriter_ValueWithDelimiter_IsQuotedAndReadsBack()
+    {
+        var repository = CreateRepository();
+
+        using (var writer = repository.CreateWriter(csvPath, new List<string> { "Name" }))
+        {
+            writer.WriteRow(new Dictionary<string, string> { ["Name"] = "Smith, John" });
+        }
+
+        var rows = repository.ReadRows(csvPath).ToList();
+        Assert.AreEqual("Smith, John", rows[0].Values["Name"]);
+    }
+
+    [TestMethod]
+    public void CreateWriter_MissingFolder_IsCreated()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        var path = Path.Combine(folder, "out.csv");
+
+        try
+        {
+            using (var writer = CreateRepository().CreateWriter(path, new List<string> { "InvoiceId" }))
+            {
+                writer.WriteRow(new Dictionary<string, string> { ["InvoiceId"] = "INV-1" });
+            }
+
+            Assert.IsTrue(File.Exists(path));
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
     private static CsvFileRepository CreateRepository(bool hasHeader = true, string delimiter = ",")
     {
         var options = new ReconciliationOptions { HasHeader = hasHeader, Delimiter = delimiter };
