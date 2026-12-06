@@ -6,14 +6,19 @@ namespace CsvReconciliation.Core.Repositories;
 
 /// <summary>
 /// Writes rows to a new CSV file. The column names are written first, as the header row.
-/// One writer is used by one thread at a time.
+/// Several threads can write to the same writer: the rows are written one at a time.
 /// </summary>
 public class CsvFileWriter : IDisposable
 {
     private readonly CsvWriter csvWriter;
     private readonly List<string> columns;
 
-    public CsvFileWriter(string path, List<string> columns, string delimiter)
+    // When several threads write rows at the same time (e.g. the parts of a large file pair writing to the same
+    // matched.csv), the lock lets one row be written completely before the next one starts.
+    private readonly object writeLock = new object();
+
+    /// <param name="writeHeader">False for files that are read back without a header row.</param>
+    public CsvFileWriter(string path, List<string> columns, string delimiter, bool writeHeader)
     {
         var folder = Path.GetDirectoryName(path);
         if (!string.IsNullOrEmpty(folder))
@@ -29,12 +34,15 @@ public class CsvFileWriter : IDisposable
         csvWriter = new CsvWriter(new StreamWriter(path), configuration);
         this.columns = columns;
 
-        foreach (var column in columns)
+        if (writeHeader)
         {
-            csvWriter.WriteField(column);
-        }
+            foreach (var column in columns)
+            {
+                csvWriter.WriteField(column);
+            }
 
-        csvWriter.NextRecord();
+            csvWriter.NextRecord();
+        }
     }
 
     /// <summary>
@@ -42,19 +50,22 @@ public class CsvFileWriter : IDisposable
     /// </summary>
     public void WriteRow(IReadOnlyDictionary<string, string> values)
     {
-        foreach (var column in columns)
+        lock (writeLock)
         {
-            if (values.TryGetValue(column, out var value))
+            foreach (var column in columns)
             {
-                csvWriter.WriteField(value);
+                if (values.TryGetValue(column, out var value))
+                {
+                    csvWriter.WriteField(value);
+                }
+                else
+                {
+                    csvWriter.WriteField(string.Empty);
+                }
             }
-            else
-            {
-                csvWriter.WriteField(string.Empty);
-            }
-        }
 
-        csvWriter.NextRecord();
+            csvWriter.NextRecord();
+        }
     }
 
     public void Dispose()

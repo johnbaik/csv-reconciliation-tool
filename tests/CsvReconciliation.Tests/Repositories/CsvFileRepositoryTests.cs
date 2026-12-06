@@ -178,7 +178,7 @@ public class CsvFileRepositoryTests
         var row = new Dictionary<string, string> { ["Amount"] = "10", ["InvoiceId"] = "INV-1" };
 
         // ACT
-        using (var writer = CreateRepository().CreateWriter(csvPath, columns))
+        using (var writer = CreateRepository().CreateOutputWriter(csvPath, columns))
         {
             writer.WriteRow(row);
         }
@@ -195,7 +195,7 @@ public class CsvFileRepositoryTests
         var row = new Dictionary<string, string> { ["InvoiceId"] = "INV-1" };
 
         // ACT
-        using (var writer = CreateRepository().CreateWriter(csvPath, columns))
+        using (var writer = CreateRepository().CreateOutputWriter(csvPath, columns))
         {
             writer.WriteRow(row);
         }
@@ -212,7 +212,7 @@ public class CsvFileRepositoryTests
         var row = new Dictionary<string, string> { ["Name"] = "Smith, John" };
 
         // ACT
-        using (var writer = repository.CreateWriter(csvPath, new List<string> { "Name" }))
+        using (var writer = repository.CreateOutputWriter(csvPath, new List<string> { "Name" }))
         {
             writer.WriteRow(row);
         }
@@ -229,13 +229,64 @@ public class CsvFileRepositoryTests
         var path = Path.Combine(folder, "missing-folder", "out.csv");
 
         // ACT
-        using (var writer = CreateRepository().CreateWriter(path, new List<string> { "InvoiceId" }))
+        using (var writer = CreateRepository().CreateOutputWriter(path, new List<string> { "InvoiceId" }))
         {
             writer.WriteRow(new Dictionary<string, string> { ["InvoiceId"] = "INV-1" });
         }
 
         // ASSERT
         Assert.IsTrue(File.Exists(path));
+    }
+
+    [TestMethod]
+    public void it_writes_every_row_whole_when_many_threads_write_at_the_same_time()
+    {
+        // ARRANGE
+        var repository = CreateRepository();
+        var columns = new List<string> { "Thread", "Row", "Text" };
+
+        // ACT
+        using (var writer = repository.CreateOutputWriter(csvPath, columns))
+        {
+            Parallel.For(0, 8, thread =>
+            {
+                for (var row = 0; row < 1000; row++)
+                {
+                    writer.WriteRow(new Dictionary<string, string>
+                    {
+                        ["Thread"] = thread.ToString(),
+                        ["Row"] = row.ToString(),
+                        ["Text"] = "some, text"
+                    });
+                }
+            });
+        }
+
+        // ASSERT
+        var rows = repository.ReadRows(csvPath).ToList();
+        Assert.HasCount(8000, rows);
+        foreach (var row in rows)
+        {
+            Assert.IsNull(row.Error);
+            Assert.AreEqual("some, text", row.Values["Text"]);
+        }
+    }
+
+    [TestMethod]
+    public void it_writes_a_bucket_without_a_header_when_the_files_have_none()
+    {
+        // ARRANGE
+        var repository = CreateRepository(hasHeader: false);
+        var row = new Dictionary<string, string> { ["Column1"] = "INV-1", ["Column2"] = "10" };
+
+        // ACT
+        using (var writer = repository.CreateBucketWriter(csvPath, new List<string> { "Column1", "Column2" }))
+        {
+            writer.WriteRow(row);
+        }
+
+        // ASSERT
+        Assert.AreEqual("INV-1,10\r\n", File.ReadAllText(csvPath));
     }
 
     private static CsvFileRepository CreateRepository(bool hasHeader = true, string delimiter = ",")

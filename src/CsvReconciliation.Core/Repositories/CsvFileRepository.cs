@@ -26,6 +26,19 @@ public class CsvFileRepository : ICsvFileRepository
         return files;
     }
 
+    public long GetFileSize(string path)
+    {
+        return new FileInfo(path).Length;
+    }
+
+    public void DeleteFolder(string folder)
+    {
+        if (Directory.Exists(folder))
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
     public List<string> ReadColumns(string path)
     {
         using var reader = new StreamReader(path);
@@ -102,9 +115,22 @@ public class CsvFileRepository : ICsvFileRepository
         }
     }
 
-    public CsvFileWriter CreateWriter(string path, List<string> columns)
+    public CsvFileWriter CreateOutputWriter(string path, List<string> columns)
     {
-        return new CsvFileWriter(path, columns, options.Delimiter);
+        return OpenWriter(path, columns, writeHeader: true);
+    }
+
+    public CsvFileWriter CreateBucketWriter(string path, List<string> columns)
+    {
+        return OpenWriter(path, columns, writeHeader: options.HasHeader);
+    }
+
+    /// <summary>
+    /// Opens a new CSV file for writing, with the configured delimiter.
+    /// </summary>
+    private CsvFileWriter OpenWriter(string path, List<string> columns, bool writeHeader)
+    {
+        return new CsvFileWriter(path, columns, options.Delimiter, writeHeader);
     }
 
     private CsvConfiguration CreateConfiguration()

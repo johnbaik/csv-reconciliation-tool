@@ -124,10 +124,10 @@ public class RowComparisonServiceTests
     private ComparisonResult Compare(string fileA, string fileB, MatchingRule rule, List<string> columns)
     {
         using var writers = new PairOutputWriters(
-            repository.CreateWriter(Path.Combine(folder, "matched.csv"), RowComparisonService.MatchedColumns(columns)),
-            repository.CreateWriter(Path.Combine(folder, "only-in-folderA.csv"), columns),
-            repository.CreateWriter(Path.Combine(folder, "only-in-folderB.csv"), columns),
-            repository.CreateWriter(Path.Combine(folder, "errors.csv"), PairOutputWriters.ErrorColumns()));
+            repository.CreateOutputWriter(Path.Combine(folder, "matched.csv"), RowComparisonService.MatchedColumns(columns)),
+            repository.CreateOutputWriter(Path.Combine(folder, "only-in-folderA.csv"), columns),
+            repository.CreateOutputWriter(Path.Combine(folder, "only-in-folderB.csv"), columns),
+            repository.CreateOutputWriter(Path.Combine(folder, "errors.csv"), PairOutputWriters.ErrorColumns()));
 
         return comparisonService.Compare(fileA, fileB, rule, writers);
     }

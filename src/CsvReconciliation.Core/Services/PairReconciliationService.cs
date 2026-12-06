@@ -105,10 +105,10 @@ public class PairReconciliationService : IPairReconciliationService
     private PairOutputWriters CreateWriters(string outputFolder, List<string> columns)
     {
         return new PairOutputWriters(
-            csvFileRepository.CreateWriter(Path.Combine(outputFolder, "matched.csv"), RowComparisonService.MatchedColumns(columns)),
-            csvFileRepository.CreateWriter(Path.Combine(outputFolder, "only-in-folderA.csv"), columns),
-            csvFileRepository.CreateWriter(Path.Combine(outputFolder, "only-in-folderB.csv"), columns),
-            csvFileRepository.CreateWriter(Path.Combine(outputFolder, "errors.csv"), PairOutputWriters.ErrorColumns()));
+            csvFileRepository.CreateOutputWriter(Path.Combine(outputFolder, "matched.csv"), RowComparisonService.MatchedColumns(columns)),
+            csvFileRepository.CreateOutputWriter(Path.Combine(outputFolder, "only-in-folderA.csv"), columns),
+            csvFileRepository.CreateOutputWriter(Path.Combine(outputFolder, "only-in-folderB.csv"), columns),
+            csvFileRepository.CreateOutputWriter(Path.Combine(outputFolder, "errors.csv"), PairOutputWriters.ErrorColumns()));
     }
 
     /// <summary>

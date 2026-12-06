@@ -13,6 +13,16 @@ public interface ICsvFileRepository
     List<string> ListCsvFiles(string folder);
 
     /// <summary>
+    /// The size of a file in bytes.
+    /// </summary>
+    long GetFileSize(string path);
+
+    /// <summary>
+    /// Deletes a folder and everything in it, e.g. the bucket files of a large pair.
+    /// </summary>
+    void DeleteFolder(string folder);
+
+    /// <summary>
     /// The file's column names: the header row, or Column1, Column2, ... when the files have no header.
     /// </summary>
     List<string> ReadColumns(string path);
@@ -24,8 +34,16 @@ public interface ICsvFileRepository
     IEnumerable<CsvRow> ReadRows(string path);
 
     /// <summary>
-    /// Creates a CSV file with the given columns and returns a writer for its rows.
+    /// Creates an output file (matched.csv, ...) with the given columns and returns a writer for its rows.
+    /// It always has a header row.
     /// The caller disposes the writer to close the file.
     /// </summary>
-    CsvFileWriter CreateWriter(string path, List<string> columns);
+    CsvFileWriter CreateOutputWriter(string path, List<string> columns);
+
+    /// <summary>
+    /// Creates a part (bucket) of a large input file. It is written like the input files, with a header row
+    /// only when the input files have one, so ReadRows reads it back the same way.
+    /// The caller disposes the writer to close the file.
+    /// </summary>
+    CsvFileWriter CreateBucketWriter(string path, List<string> columns);
 }
