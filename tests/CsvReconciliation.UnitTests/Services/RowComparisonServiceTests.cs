@@ -5,7 +5,7 @@ using CsvReconciliation.Core.Services;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
-namespace CsvReconciliation.Tests.Services;
+namespace CsvReconciliation.UnitTests.Services;
 
 [TestClass]
 public class RowComparisonServiceTests

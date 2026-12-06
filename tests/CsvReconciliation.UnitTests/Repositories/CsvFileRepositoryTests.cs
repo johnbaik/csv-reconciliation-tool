@@ -2,7 +2,7 @@ using CsvReconciliation.Core.Configuration;
 using CsvReconciliation.Core.Repositories;
 using Microsoft.Extensions.Options;
 
-namespace CsvReconciliation.Tests.Repositories;
+namespace CsvReconciliation.UnitTests.Repositories;
 
 [TestClass]
 public class CsvFileRepositoryTests

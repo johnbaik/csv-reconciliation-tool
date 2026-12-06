@@ -4,6 +4,6 @@
     <Project Path="src/CsvReconciliation.Core/CsvReconciliation.Core.csproj" />
   </Folder>
   <Folder Name="/tests/">
-    <Project Path="tests/CsvReconciliation.Tests/CsvReconciliation.Tests.csproj" />
+    <Project Path="tests/CsvReconciliation.UnitTests/CsvReconciliation.UnitTests.csproj" />
   </Folder>
 </Solution>

@@ -1,7 +1,7 @@
 using CsvReconciliation.Core.Models;
 using CsvReconciliation.Core.Services;
 
-namespace CsvReconciliation.Tests.Services;
+namespace CsvReconciliation.UnitTests.Services;
 
 [TestClass]
 public class RowKeyServiceTests

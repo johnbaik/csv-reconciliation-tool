@@ -1,6 +1,6 @@
 using CsvReconciliation.Core.Configuration;
 
-namespace CsvReconciliation.Tests.Configuration;
+namespace CsvReconciliation.UnitTests.Configuration;
 
 [TestClass]
 public class ReconciliationOptionsValidatorTests

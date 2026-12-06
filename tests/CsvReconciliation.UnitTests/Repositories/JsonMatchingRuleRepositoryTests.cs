@@ -1,6 +1,6 @@
 using CsvReconciliation.Core.Repositories;
 
-namespace CsvReconciliation.Tests.Repositories;
+namespace CsvReconciliation.UnitTests.Repositories;
 
 [TestClass]
 public class JsonMatchingRuleRepositoryTests
