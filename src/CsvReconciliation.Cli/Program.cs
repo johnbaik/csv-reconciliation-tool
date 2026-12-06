@@ -26,7 +26,7 @@ internal class Program
         builder.Services.AddSingleton<ICsvFileRepository, CsvFileRepository>();
 
         // Services.
-        builder.Services.AddSingleton<IRecordKeyBuilder, RecordKeyBuilder>();
+        builder.Services.AddSingleton<IRowKeyService, RowKeyService>();
         builder.Services.AddSingleton<IFilePairingService, FilePairingService>();
         builder.Services.AddSingleton<IReconciliationService, ReconciliationService>();
 

@@ -5,7 +5,7 @@ namespace CsvReconciliation.Core.Services;
 /// <summary>
 /// Builds a record's key from the rule's matching fields, after trimming and case normalization.
 /// </summary>
-public class RecordKeyBuilder : IRecordKeyBuilder
+public class RowKeyService : IRowKeyService
 {
     // Separates the values of a composite key, e.g. "JOHN-SMITH".
     private const char FieldSeparator = '-';
