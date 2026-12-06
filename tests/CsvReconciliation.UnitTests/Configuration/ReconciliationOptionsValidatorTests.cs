@@ -52,4 +52,24 @@ public class ReconciliationOptionsValidatorTests
         Assert.IsTrue(result.Failed);
         Assert.HasCount(3, result.Failures!);
     }
+
+    [TestMethod]
+    public void it_rejects_a_pairing_mode_that_is_not_one_of_the_two_modes()
+    {
+        // ARRANGE
+        var options = new ReconciliationOptions
+        {
+            FolderA = Path.GetTempPath(),
+            FolderB = Path.GetTempPath(),
+            RulesPath = Path.GetTempPath(),
+            PairingMode = (PairingMode)5
+        };
+
+        // ACT
+        var result = validator.Validate(name: null, options);
+
+        // ASSERT
+        Assert.IsTrue(result.Failed);
+        CollectionAssert.Contains(result.Failures!.ToList(), "PairingMode must be ByFileName or AllAgainstAll.");
+    }
 }

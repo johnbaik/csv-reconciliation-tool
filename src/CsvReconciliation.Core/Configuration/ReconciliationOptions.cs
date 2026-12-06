@@ -51,4 +51,9 @@ public record ReconciliationOptions
     /// Optional. Into how many parts a large file pair is split, and how many of its parts are compared at the same time.
     /// </summary>
     public int WorkerCount { get; init; } = 4;
+
+    /// <summary>
+    /// Optional. ByFileName (pairs the files with the same name) or AllAgainstAll (every file of FolderA with every file of FolderB).
+    /// </summary>
+    public PairingMode PairingMode { get; init; } = PairingMode.ByFileName;
 }

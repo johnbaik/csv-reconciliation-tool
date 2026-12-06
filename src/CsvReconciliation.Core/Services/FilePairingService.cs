@@ -3,7 +3,7 @@ using CsvReconciliation.Core.Models;
 namespace CsvReconciliation.Core.Services;
 
 /// <summary>
-/// Pairs the files of FolderA and FolderB by file name, e.g. FolderA/Orders.csv with FolderB/Orders.csv.
+/// Pairs the files of FolderA and FolderB, by file name or every file against every file.
 /// </summary>
 public class FilePairingService : IFilePairingService
 {
@@ -28,6 +28,23 @@ public class FilePairingService : IFilePairingService
             if (FindByFileName(filesA, name) == null)
             {
                 pairs.Add(new FilePair { Name = name, PathA = null, PathB = pathB });
+            }
+        }
+
+        return pairs;
+    }
+
+    public List<FilePair> PairAllAgainstAll(List<string> filesA, List<string> filesB)
+    {
+        var pairs = new List<FilePair>();
+
+        // Every file of FolderA with every file of FolderB. The pair is named after both files, e.g. Orders-Customers.csv.
+        foreach (var pathA in filesA)
+        {
+            foreach (var pathB in filesB)
+            {
+                var name = $"{Path.GetFileNameWithoutExtension(pathA)}-{Path.GetFileNameWithoutExtension(pathB)}.csv";
+                pairs.Add(new FilePair { Name = name, PathA = pathA, PathB = pathB });
             }
         }
 

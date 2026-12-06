@@ -46,6 +46,12 @@ public class ReconciliationOptionsValidator : IValidateOptions<ReconciliationOpt
             errors.Add("WorkerCount must be 1 or more.");
         }
 
+        // A number such as "5" converts to the enum without an error, so the value is checked here.
+        if (!Enum.IsDefined(options.PairingMode))
+        {
+            errors.Add("PairingMode must be ByFileName or AllAgainstAll.");
+        }
+
         if (errors.Count > 0)
         {
             return ValidateOptionsResult.Fail(errors);

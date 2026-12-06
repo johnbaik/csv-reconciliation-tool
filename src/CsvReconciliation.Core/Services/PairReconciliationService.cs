@@ -49,7 +49,7 @@ public class PairReconciliationService : IPairReconciliationService
 
         try
         {
-            var outputFolder = Path.Combine(options.OutputFolder, Path.GetFileNameWithoutExtension(pair.Name));
+            var outputFolder = Path.Combine(options.OutputFolder, GetOutputFolderName(pair.Name));
             var columns = CombineColumns(csvFileRepository.ReadColumns(pair.PathA), csvFileRepository.ReadColumns(pair.PathB));
 
             RowCounts counts;
@@ -88,6 +88,19 @@ public class PairReconciliationService : IPairReconciliationService
         {
             return CreateFailedSummary(pair, ex, stopwatch);
         }
+    }
+
+    /// <summary>
+    /// The folder of the pair's output: the pair name without ".csv", e.g. Orders.csv → Orders, Orders-Customers.csv → Orders-Customers.
+    /// </summary>
+    private static string GetOutputFolderName(string pairName)
+    {
+        if (pairName.EndsWith(".csv"))
+        {
+            return pairName.Substring(0, pairName.Length - ".csv".Length);
+        }
+
+        return pairName;
     }
 
     /// <summary>

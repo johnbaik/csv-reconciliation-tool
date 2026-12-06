@@ -74,4 +74,39 @@ public class FilePairingServiceTests
         // ASSERT
         Assert.IsEmpty(pairs);
     }
+
+    [TestMethod]
+    public void it_pairs_every_file_of_folder_a_with_every_file_of_folder_b()
+    {
+        // ARRANGE
+        var filesA = new List<string> { "/a/Customers.csv", "/a/Orders.csv" };
+        var filesB = new List<string> { "/b/Invoices.csv", "/b/Orders.csv", "/b/Refunds.csv" };
+
+        // ACT
+        var pairs = pairingService.PairAllAgainstAll(filesA, filesB);
+
+        // ASSERT
+        Assert.HasCount(6, pairs);
+        CollectionAssert.AreEqual(
+            new[] { "Customers-Invoices.csv", "Customers-Orders.csv", "Customers-Refunds.csv", "Orders-Invoices.csv", "Orders-Orders.csv", "Orders-Refunds.csv" },
+            pairs.Select(pair => pair.Name).ToList());
+        Assert.AreEqual("/a/Customers.csv", pairs[0].PathA);
+        Assert.AreEqual("/b/Invoices.csv", pairs[0].PathB);
+    }
+
+    [TestMethod]
+    public void it_has_no_missing_files_when_pairing_all_against_all()
+    {
+        // ARRANGE
+        var filesA = new List<string> { "/a/Orders.csv" };
+        var filesB = new List<string> { "/b/Customers.csv" };
+
+        // ACT
+        var pairs = pairingService.PairAllAgainstAll(filesA, filesB);
+
+        // ASSERT
+        Assert.HasCount(1, pairs);
+        Assert.IsNotNull(pairs[0].PathA);
+        Assert.IsNotNull(pairs[0].PathB);
+    }
 }

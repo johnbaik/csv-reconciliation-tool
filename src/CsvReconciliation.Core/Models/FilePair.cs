@@ -1,13 +1,15 @@
 namespace CsvReconciliation.Core.Models;
 
 /// <summary>
-/// A file of FolderA and the file with the same name in FolderB, e.g. FolderA/Orders.csv and FolderB/Orders.csv.
-/// When the file exists in only one folder, the other path is null (a "missing file").
+/// A file of FolderA and a file of FolderB that are compared with each other.
+/// By file name: FolderA/Orders.csv with FolderB/Orders.csv; when the file exists in only one folder,
+/// the other path is null (a "missing file"). All against all: e.g. FolderA/Orders.csv with FolderB/Customers.csv.
 /// </summary>
 public record FilePair
 {
     /// <summary>
-    /// The file name, e.g. Orders.csv.
+    /// The name of the pair: the file name by file name (e.g. Orders.csv), or both names
+    /// all against all (e.g. Orders-Customers.csv).
     /// </summary>
     public string Name { get; init; } = string.Empty;
 

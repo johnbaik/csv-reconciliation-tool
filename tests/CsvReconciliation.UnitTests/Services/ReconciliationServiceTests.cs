@@ -94,7 +94,35 @@ public class ReconciliationServiceTests
         }
     }
 
-    private ReconciliationService CreateService(int largeFileThresholdMb, string outputFolderName)
+    [TestMethod]
+    public async Task it_compares_every_file_with_every_file_when_pairing_all_against_all()
+    {
+        // ARRANGE
+        WriteFile("A/Orders.csv", "InvoiceId\nINV-1\nINV-2\n");
+        WriteFile("A/Refunds.csv", "InvoiceId\nINV-2\n");
+        WriteFile("B/Orders.csv", "InvoiceId\nINV-1\n");
+        WriteFile("B/Payments.csv", "InvoiceId\nINV-2\n");
+        WriteFile("rules.json", """{ "matchingFields": ["InvoiceId"] }""");
+
+        var service = CreateService(largeFileThresholdMb: 100, "output", PairingMode.AllAgainstAll);
+
+        // ACT
+        await service.RunAsync();
+
+        // ASSERT
+        CollectionAssert.AreEquivalent(
+            new[] { "Orders-Orders", "Orders-Payments", "Refunds-Orders", "Refunds-Payments" },
+            Directory.GetDirectories(Path.Combine(folder, "output")).Select(Path.GetFileName).ToList());
+
+        using var summary = JsonDocument.Parse(File.ReadAllText(Path.Combine(folder, "output", "global-summary.json")));
+        var root = summary.RootElement;
+
+        Assert.AreEqual("AllAgainstAll", root.GetProperty("pairingMode").GetString());
+        Assert.AreEqual(4, root.GetProperty("files").GetArrayLength());
+        Assert.AreEqual(0, root.GetProperty("missingFiles").GetArrayLength());
+    }
+
+    private ReconciliationService CreateService(int largeFileThresholdMb, string outputFolderName, PairingMode pairingMode = PairingMode.ByFileName)
     {
         var options = Options.Create(new ReconciliationOptions
         {
@@ -104,7 +132,8 @@ public class ReconciliationServiceTests
             OutputFolder = Path.Combine(folder, outputFolderName),
             DegreeOfParallelism = 2,
             LargeFileThresholdMb = largeFileThresholdMb,
-            WorkerCount = 4
+            WorkerCount = 4,
+            PairingMode = pairingMode
         });
 
         var csvFileRepository = new CsvFileRepository(options);

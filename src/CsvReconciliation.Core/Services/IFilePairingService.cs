@@ -12,4 +12,10 @@ public interface IFilePairingService
     /// is returned as a pair with the other path null (a "missing file").
     /// </summary>
     List<FilePair> PairByFileName(List<string> filesA, List<string> filesB);
+
+    /// <summary>
+    /// Pairs every file of FolderA with every file of FolderB. The pair is named after both files,
+    /// e.g. Orders-Customers.csv. There are no missing files in this mode.
+    /// </summary>
+    List<FilePair> PairAllAgainstAll(List<string> filesA, List<string> filesB);
 }

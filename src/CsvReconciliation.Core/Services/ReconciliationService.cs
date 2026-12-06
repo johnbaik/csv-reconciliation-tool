@@ -12,8 +12,6 @@ namespace CsvReconciliation.Core.Services;
 /// </summary>
 public class ReconciliationService : IReconciliationService
 {
-    private const string PairingMode = "ByFileName";
-
     private readonly ReconciliationOptions options;
     private readonly IMatchingRuleRepository matchingRuleRepository;
     private readonly ICsvFileRepository csvFileRepository;
@@ -56,9 +54,17 @@ public class ReconciliationService : IReconciliationService
 
         var filesA = csvFileRepository.ListCsvFiles(options.FolderA);
         var filesB = csvFileRepository.ListCsvFiles(options.FolderB);
-        var pairs = filePairingService.PairByFileName(filesA, filesB);
+        List<FilePair> pairs;
+        if (options.PairingMode == PairingMode.AllAgainstAll)
+        {
+            pairs = filePairingService.PairAllAgainstAll(filesA, filesB);
+        }
+        else
+        {
+            pairs = filePairingService.PairByFileName(filesA, filesB);
+        }
 
-        logger.LogInformation("Pairing mode: {PairingMode}. Found {PairCount} file names.", PairingMode, pairs.Count);
+        logger.LogInformation("Pairing mode: {PairingMode}. Found {PairCount} pairs.", options.PairingMode, pairs.Count);
 
         var completePairs = new List<FilePair>();
         var missingFiles = new List<MissingFile>();
@@ -92,7 +98,7 @@ public class ReconciliationService : IReconciliationService
             pairSummaries[i] = pairReconciliationService.Reconcile(completePairs[i], rule);
         });
 
-        var globalSummary = CreateGlobalSummary(pairSummaries.ToList(), missingFiles, stopwatch.ElapsedMilliseconds);
+        var globalSummary = CreateGlobalSummary(options.PairingMode, pairSummaries.ToList(), missingFiles, stopwatch.ElapsedMilliseconds);
         summaryRepository.Save(Path.Combine(options.OutputFolder, "global-summary.json"), globalSummary);
 
         var totals = globalSummary.Totals;
@@ -104,7 +110,11 @@ public class ReconciliationService : IReconciliationService
     /// <summary>
     /// Adds up the counts of all pairs, after all of them have finished.
     /// </summary>
-    private static GlobalSummary CreateGlobalSummary(List<PairSummary> pairSummaries, List<MissingFile> missingFiles, long processingTimeMs)
+    private static GlobalSummary CreateGlobalSummary(
+        PairingMode pairingMode,
+        List<PairSummary> pairSummaries,
+        List<MissingFile> missingFiles,
+        long processingTimeMs)
     {
         // The counts of all pairs added together.
         var totals = new RowCounts
@@ -119,7 +129,7 @@ public class ReconciliationService : IReconciliationService
 
         return new GlobalSummary
         {
-            PairingMode = PairingMode,
+            PairingMode = pairingMode.ToString(),
             Totals = totals,
             ProcessingTimeMs = processingTimeMs,
             Files = pairSummaries,
