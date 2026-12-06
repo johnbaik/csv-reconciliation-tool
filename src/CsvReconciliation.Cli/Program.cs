@@ -24,11 +24,13 @@ internal class Program
         // Repositories.
         builder.Services.AddSingleton<IMatchingRuleRepository, JsonMatchingRuleRepository>();
         builder.Services.AddSingleton<ICsvFileRepository, CsvFileRepository>();
+        builder.Services.AddSingleton<ISummaryRepository, JsonSummaryRepository>();
 
         // Services.
         builder.Services.AddSingleton<IRowKeyService, RowKeyService>();
         builder.Services.AddSingleton<IFilePairingService, FilePairingService>();
         builder.Services.AddSingleton<IRowComparisonService, RowComparisonService>();
+        builder.Services.AddSingleton<IPairReconciliationService, PairReconciliationService>();
         builder.Services.AddSingleton<IReconciliationService, ReconciliationService>();
 
         using var host = builder.Build();
