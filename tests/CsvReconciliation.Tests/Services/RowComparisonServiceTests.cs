@@ -121,7 +121,7 @@ public class RowComparisonServiceTests
     /// <summary>
     /// Runs the comparison with the four output files in the test folder.
     /// </summary>
-    private ComparisonResult Compare(string fileA, string fileB, MatchingRule rule, List<string> columns)
+    private RowCounts Compare(string fileA, string fileB, MatchingRule rule, List<string> columns)
     {
         using var writers = new PairOutputWriters(
             repository.CreateOutputWriter(Path.Combine(folder, "matched.csv"), RowComparisonService.MatchedColumns(columns)),

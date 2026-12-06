@@ -11,17 +11,10 @@ public record GlobalSummary
     /// </summary>
     public string PairingMode { get; init; } = string.Empty;
 
-    public int TotalA { get; init; }
-
-    public int TotalB { get; init; }
-
-    public int Matched { get; init; }
-
-    public int OnlyInA { get; init; }
-
-    public int OnlyInB { get; init; }
-
-    public int MalformedRows { get; init; }
+    /// <summary>
+    /// The row counts of all pairs added together.
+    /// </summary>
+    public RowCounts Totals { get; init; } = new RowCounts();
 
     /// <summary>
     /// How long the whole run took, in milliseconds.

@@ -25,7 +25,9 @@ public class ReconciliationServiceTests
     }
 
     [TestMethod]
-    public async Task it_reconciles_every_pair_and_writes_the_global_summary()
+    [DataRow(100, DisplayName = "small files: one unit per pair")]
+    [DataRow(0, DisplayName = "large files: every pair split into buckets")]
+    public async Task it_reconciles_every_pair_and_writes_the_global_summary(int largeFileThresholdMb)
     {
         // ARRANGE
         WriteFile("A/Orders.csv", "InvoiceId\nINV-1\nINV-2\n");
@@ -35,7 +37,7 @@ public class ReconciliationServiceTests
         WriteFile("A/Refunds.csv", "InvoiceId\nR-1\n");
         WriteFile("rules.json", """{ "matchingFields": ["InvoiceId"] }""");
 
-        var service = CreateService();
+        var service = CreateService(largeFileThresholdMb, "output");
 
         // ACT
         await service.RunAsync();
@@ -45,31 +47,76 @@ public class ReconciliationServiceTests
         var root = summary.RootElement;
 
         Assert.AreEqual("ByFileName", root.GetProperty("pairingMode").GetString());
-        Assert.AreEqual(3, root.GetProperty("totalA").GetInt32());
-        Assert.AreEqual(3, root.GetProperty("totalB").GetInt32());
-        Assert.AreEqual(2, root.GetProperty("matched").GetInt32());
-        Assert.AreEqual(1, root.GetProperty("onlyInA").GetInt32());
-        Assert.AreEqual(1, root.GetProperty("onlyInB").GetInt32());
+        Assert.AreEqual(3, root.GetProperty("totals").GetProperty("totalA").GetInt32());
+        Assert.AreEqual(3, root.GetProperty("totals").GetProperty("totalB").GetInt32());
+        Assert.AreEqual(2, root.GetProperty("totals").GetProperty("matched").GetInt32());
+        Assert.AreEqual(1, root.GetProperty("totals").GetProperty("onlyInA").GetInt32());
+        Assert.AreEqual(1, root.GetProperty("totals").GetProperty("onlyInB").GetInt32());
         Assert.AreEqual(2, root.GetProperty("files").GetArrayLength());
         Assert.AreEqual("Refunds.csv", root.GetProperty("missingFiles")[0].GetProperty("fileName").GetString());
         Assert.AreEqual("FolderB", root.GetProperty("missingFiles")[0].GetProperty("missingIn").GetString());
     }
 
-    private ReconciliationService CreateService()
+    [TestMethod]
+    public async Task it_writes_the_same_rows_when_the_files_are_split_into_buckets()
+    {
+        // ARRANGE
+        var rowsA = new List<string> { "InvoiceId,Amount" };
+        var rowsB = new List<string> { "InvoiceId,Amount" };
+        for (var i = 0; i < 500; i++)
+        {
+            if (i % 3 != 0)
+            {
+                rowsA.Add($"INV-{i},{i}");
+            }
+
+            if (i % 5 != 0)
+            {
+                rowsB.Add($"inv-{i},{i}");
+            }
+        }
+        WriteFile("A/Orders.csv", string.Join("\n", rowsA));
+        WriteFile("B/Orders.csv", string.Join("\n", rowsB));
+        WriteFile("rules.json", """{ "matchingFields": ["InvoiceId"] }""");
+
+        // ACT
+        await CreateService(largeFileThresholdMb: 100, "small").RunAsync();
+        await CreateService(largeFileThresholdMb: 0, "large").RunAsync();
+
+        // ASSERT
+        // The parts of a large pair write at the same time, so only the order of the rows can differ.
+        foreach (var file in new[] { "matched.csv", "only-in-folderA.csv", "only-in-folderB.csv" })
+        {
+            CollectionAssert.AreEquivalent(
+                File.ReadAllLines(Path.Combine(folder, "small", "Orders", file)),
+                File.ReadAllLines(Path.Combine(folder, "large", "Orders", file)),
+                $"{file} is different.");
+        }
+    }
+
+    private ReconciliationService CreateService(int largeFileThresholdMb, string outputFolderName)
     {
         var options = Options.Create(new ReconciliationOptions
         {
             FolderA = Path.Combine(folder, "A"),
             FolderB = Path.Combine(folder, "B"),
             RulesPath = Path.Combine(folder, "rules.json"),
-            OutputFolder = Path.Combine(folder, "output"),
-            DegreeOfParallelism = 2
+            OutputFolder = Path.Combine(folder, outputFolderName),
+            DegreeOfParallelism = 2,
+            LargeFileThresholdMb = largeFileThresholdMb,
+            WorkerCount = 4
         });
 
         var csvFileRepository = new CsvFileRepository(options);
         var summaryRepository = new JsonSummaryRepository();
-        var comparisonService = new RowComparisonService(csvFileRepository, new RowKeyService(), NullLogger<RowComparisonService>.Instance);
-        var pairService = new PairReconciliationService(options, csvFileRepository, summaryRepository, comparisonService, NullLogger<PairReconciliationService>.Instance);
+        var keyService = new RowKeyService();
+        var pairService = new PairReconciliationService(
+            options,
+            csvFileRepository,
+            summaryRepository,
+            new PartitionService(csvFileRepository, keyService, NullLogger<PartitionService>.Instance),
+            new RowComparisonService(csvFileRepository, keyService, NullLogger<RowComparisonService>.Instance),
+            NullLogger<PairReconciliationService>.Instance);
 
         return new ReconciliationService(
             options,

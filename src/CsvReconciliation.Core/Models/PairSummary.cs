@@ -11,34 +11,9 @@ public record PairSummary
     public string FileName { get; init; } = string.Empty;
 
     /// <summary>
-    /// Number of rows read from the FolderA file.
+    /// The row counts of the pair.
     /// </summary>
-    public int TotalA { get; init; }
-
-    /// <summary>
-    /// Number of rows read from the FolderB file.
-    /// </summary>
-    public int TotalB { get; init; }
-
-    /// <summary>
-    /// Number of rows found in both files.
-    /// </summary>
-    public int Matched { get; init; }
-
-    /// <summary>
-    /// Number of rows found only in the FolderA file.
-    /// </summary>
-    public int OnlyInA { get; init; }
-
-    /// <summary>
-    /// Number of rows found only in the FolderB file.
-    /// </summary>
-    public int OnlyInB { get; init; }
-
-    /// <summary>
-    /// Number of malformed rows in both files.
-    /// </summary>
-    public int MalformedRows { get; init; }
+    public RowCounts Counts { get; init; } = new RowCounts();
 
     /// <summary>
     /// How long the pair took, in milliseconds.

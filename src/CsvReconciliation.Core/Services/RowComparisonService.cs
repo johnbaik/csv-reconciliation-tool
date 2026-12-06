@@ -44,23 +44,15 @@ public class RowComparisonService : IRowComparisonService
         return matchedColumns;
     }
 
-    public ComparisonResult Compare(string pathA, string pathB, MatchingRule rule, PairOutputWriters writers)
+    public RowCounts Compare(string pathA, string pathB, MatchingRule rule, PairOutputWriters writers)
     {
-        var counts = new Counts();
+        var counts = new RowCounts();
 
         var rowsB = LoadRowsOfB(pathB, rule, writers, counts);
         MatchRowsOfA(pathA, rule, rowsB, writers, counts);
         WriteUnmatchedRowsOfB(rowsB, writers, counts);
 
-        return new ComparisonResult
-        {
-            TotalA = counts.TotalA,
-            TotalB = counts.TotalB,
-            Matched = counts.Matched,
-            OnlyInA = counts.OnlyInA,
-            OnlyInB = counts.OnlyInB,
-            MalformedRows = counts.MalformedRows
-        };
+        return counts;
     }
 
     /// <summary>
@@ -71,7 +63,7 @@ public class RowComparisonService : IRowComparisonService
         string pathB,
         MatchingRule rule,
         PairOutputWriters writers,
-        Counts counts)
+        RowCounts counts)
     {
         var rowsB = new Dictionary<string, Queue<Dictionary<string, string>>>();
 
@@ -107,7 +99,7 @@ public class RowComparisonService : IRowComparisonService
         MatchingRule rule,
         Dictionary<string, Queue<Dictionary<string, string>>> rowsB,
         PairOutputWriters writers,
-        Counts counts)
+        RowCounts counts)
     {
         foreach (var row in csvFileRepository.ReadRows(pathA))
         {
@@ -141,7 +133,7 @@ public class RowComparisonService : IRowComparisonService
     private static void WriteUnmatchedRowsOfB(
         Dictionary<string, Queue<Dictionary<string, string>>> rowsB,
         PairOutputWriters writers,
-        Counts counts)
+        RowCounts counts)
     {
         foreach (var candidates in rowsB.Values)
         {
@@ -180,18 +172,5 @@ public class RowComparisonService : IRowComparisonService
         }
 
         return combined;
-    }
-
-    /// <summary>
-    /// The counts of one comparison, filled in by the three steps.
-    /// </summary>
-    private class Counts
-    {
-        public int TotalA;
-        public int TotalB;
-        public int Matched;
-        public int OnlyInA;
-        public int OnlyInB;
-        public int MalformedRows;
     }
 }

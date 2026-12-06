@@ -82,7 +82,8 @@ public class ReconciliationService : IReconciliationService
         }
 
         // The pairs run in parallel, at most DegreeOfParallelism at the same time.
-        // Each pair writes only its own slot of the array, so no lock is needed.
+        // One empty slot per pair. Pair i runs on its own thread and fills only slot i, so the threads never
+        // write to the same place and no lock is needed (a List.Add from many threads at once is not safe).
         var pairSummaries = new PairSummary[completePairs.Count];
         var parallelOptions = new ParallelOptions { MaxDegreeOfParallelism = options.DegreeOfParallelism };
 
@@ -94,10 +95,10 @@ public class ReconciliationService : IReconciliationService
         var globalSummary = CreateGlobalSummary(pairSummaries.ToList(), missingFiles, stopwatch.ElapsedMilliseconds);
         summaryRepository.Save(Path.Combine(options.OutputFolder, "global-summary.json"), globalSummary);
 
+        var totals = globalSummary.Totals;
         logger.LogInformation(
             "Finished reconciliation in {ProcessingTimeMs} ms: {Matched} matched, {OnlyInA} only in A, {OnlyInB} only in B, {MalformedRows} malformed, {MissingFiles} missing files",
-            globalSummary.ProcessingTimeMs, globalSummary.Matched, globalSummary.OnlyInA, globalSummary.OnlyInB,
-            globalSummary.MalformedRows, globalSummary.MissingFiles.Count);
+            globalSummary.ProcessingTimeMs, totals.Matched, totals.OnlyInA, totals.OnlyInB, totals.MalformedRows, globalSummary.MissingFiles.Count);
     }
 
     /// <summary>
@@ -105,32 +106,21 @@ public class ReconciliationService : IReconciliationService
     /// </summary>
     private static GlobalSummary CreateGlobalSummary(List<PairSummary> pairSummaries, List<MissingFile> missingFiles, long processingTimeMs)
     {
-        var totalA = 0;
-        var totalB = 0;
-        var matched = 0;
-        var onlyInA = 0;
-        var onlyInB = 0;
-        var malformedRows = 0;
-
-        foreach (var pairSummary in pairSummaries)
+        // The counts of all pairs added together.
+        var totals = new RowCounts
         {
-            totalA += pairSummary.TotalA;
-            totalB += pairSummary.TotalB;
-            matched += pairSummary.Matched;
-            onlyInA += pairSummary.OnlyInA;
-            onlyInB += pairSummary.OnlyInB;
-            malformedRows += pairSummary.MalformedRows;
-        }
+            TotalA = pairSummaries.Sum(pair => pair.Counts.TotalA),
+            TotalB = pairSummaries.Sum(pair => pair.Counts.TotalB),
+            Matched = pairSummaries.Sum(pair => pair.Counts.Matched),
+            OnlyInA = pairSummaries.Sum(pair => pair.Counts.OnlyInA),
+            OnlyInB = pairSummaries.Sum(pair => pair.Counts.OnlyInB),
+            MalformedRows = pairSummaries.Sum(pair => pair.Counts.MalformedRows)
+        };
 
         return new GlobalSummary
         {
             PairingMode = PairingMode,
-            TotalA = totalA,
-            TotalB = totalB,
-            Matched = matched,
-            OnlyInA = onlyInA,
-            OnlyInB = onlyInB,
-            MalformedRows = malformedRows,
+            Totals = totals,
             ProcessingTimeMs = processingTimeMs,
             Files = pairSummaries,
             MissingFiles = missingFiles

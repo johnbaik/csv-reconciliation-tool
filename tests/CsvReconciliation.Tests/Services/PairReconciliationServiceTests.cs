@@ -12,24 +12,12 @@ public class PairReconciliationServiceTests
 {
     private string folder = string.Empty;
     private string outputFolder = string.Empty;
-    private PairReconciliationService pairService = null!;
 
     [TestInitialize]
-    public void CreateFolderAndService()
+    public void CreateFolder()
     {
         folder = Directory.CreateTempSubdirectory().FullName;
         outputFolder = Path.Combine(folder, "output");
-
-        var options = Options.Create(new ReconciliationOptions { OutputFolder = outputFolder });
-        var csvFileRepository = new CsvFileRepository(options);
-        var comparisonService = new RowComparisonService(csvFileRepository, new RowKeyService(), NullLogger<RowComparisonService>.Instance);
-
-        pairService = new PairReconciliationService(
-            options,
-            csvFileRepository,
-            new JsonSummaryRepository(),
-            comparisonService,
-            NullLogger<PairReconciliationService>.Instance);
     }
 
     [TestCleanup]
@@ -39,24 +27,19 @@ public class PairReconciliationServiceTests
     }
 
     [TestMethod]
-    public void it_writes_the_output_files_and_the_summary_in_the_folder_of_the_pair()
+    public void it_compares_a_small_pair_and_writes_its_output()
     {
         // ARRANGE
-        var pair = new FilePair
-        {
-            Name = "Orders.csv",
-            PathA = WriteFile("a-orders.csv", "InvoiceId,Amount\nINV-1,10\nINV-2,20\n"),
-            PathB = WriteFile("b-orders.csv", "InvoiceId,Amount\nINV-2,20\nINV-3,30\n")
-        };
+        var pairService = CreateService(largeFileThresholdMb: 100);
+        var pair = Pair("InvoiceId,Amount\nINV-1,10\nINV-2,20\n", "InvoiceId,Amount\nINV-2,20\nINV-3,30\n");
 
         // ACT
         var summary = pairService.Reconcile(pair, Rule("InvoiceId"));
 
         // ASSERT
-        Assert.AreEqual("Orders.csv", summary.FileName);
-        Assert.AreEqual(1, summary.Matched);
-        Assert.AreEqual(1, summary.OnlyInA);
-        Assert.AreEqual(1, summary.OnlyInB);
+        Assert.AreEqual(1, summary.Counts.Matched);
+        Assert.AreEqual(1, summary.Counts.OnlyInA);
+        Assert.AreEqual(1, summary.Counts.OnlyInB);
         Assert.IsNull(summary.Error);
 
         var pairFolder = Path.Combine(outputFolder, "Orders");
@@ -68,15 +51,46 @@ public class PairReconciliationServiceTests
     }
 
     [TestMethod]
+    public void it_compares_a_large_pair_in_parts_with_the_same_result()
+    {
+        // ARRANGE
+        var pairService = CreateService(largeFileThresholdMb: 0);
+        var pair = Pair(
+            "InvoiceId,Amount\nINV-1,10\nINV-2,20\nINV-3,30\nINV-4,40\nINV-5,50\nINV-6,60,extra\n",
+            "InvoiceId,Amount\nINV-2,20\nINV-4,40\nINV-6,60\nINV-8,80\n");
+
+        // ACT
+        var summary = pairService.Reconcile(pair, Rule("InvoiceId"));
+
+        // ASSERT
+        Assert.AreEqual(5, summary.Counts.TotalA);
+        Assert.AreEqual(4, summary.Counts.TotalB);
+        Assert.AreEqual(2, summary.Counts.Matched);
+        Assert.AreEqual(3, summary.Counts.OnlyInA);
+        Assert.AreEqual(2, summary.Counts.OnlyInB);
+        Assert.AreEqual(1, summary.Counts.MalformedRows);
+    }
+
+    [TestMethod]
+    public void it_deletes_the_buckets_of_a_large_pair_when_it_finishes()
+    {
+        // ARRANGE
+        var pairService = CreateService(largeFileThresholdMb: 0);
+        var pair = Pair("InvoiceId\nINV-1\n", "InvoiceId\nINV-1\n");
+
+        // ACT
+        pairService.Reconcile(pair, Rule("InvoiceId"));
+
+        // ASSERT
+        Assert.IsFalse(Directory.Exists(Path.Combine(outputFolder, "Orders", "buckets")));
+    }
+
+    [TestMethod]
     public void it_uses_the_columns_of_both_files_in_the_output()
     {
         // ARRANGE
-        var pair = new FilePair
-        {
-            Name = "Orders.csv",
-            PathA = WriteFile("a-orders.csv", "InvoiceId,Amount\nINV-1,10\n"),
-            PathB = WriteFile("b-orders.csv", "InvoiceId,Currency\nINV-2,EUR\n")
-        };
+        var pairService = CreateService(largeFileThresholdMb: 100);
+        var pair = Pair("InvoiceId,Amount\nINV-1,10\n", "InvoiceId,Currency\nINV-2,EUR\n");
 
         // ACT
         pairService.Reconcile(pair, Rule("InvoiceId"));
@@ -90,6 +104,7 @@ public class PairReconciliationServiceTests
     public void it_returns_the_error_when_a_file_cannot_be_read()
     {
         // ARRANGE
+        var pairService = CreateService(largeFileThresholdMb: 100);
         var pair = new FilePair
         {
             Name = "Orders.csv",
@@ -102,7 +117,38 @@ public class PairReconciliationServiceTests
 
         // ASSERT
         Assert.IsNotNull(summary.Error);
-        Assert.AreEqual(0, summary.Matched);
+        Assert.AreEqual(0, summary.Counts.Matched);
+    }
+
+    private PairReconciliationService CreateService(int largeFileThresholdMb)
+    {
+        var options = Options.Create(new ReconciliationOptions
+        {
+            OutputFolder = outputFolder,
+            LargeFileThresholdMb = largeFileThresholdMb,
+            WorkerCount = 4
+        });
+
+        var csvFileRepository = new CsvFileRepository(options);
+        var keyService = new RowKeyService();
+
+        return new PairReconciliationService(
+            options,
+            csvFileRepository,
+            new JsonSummaryRepository(),
+            new PartitionService(csvFileRepository, keyService, NullLogger<PartitionService>.Instance),
+            new RowComparisonService(csvFileRepository, keyService, NullLogger<RowComparisonService>.Instance),
+            NullLogger<PairReconciliationService>.Instance);
+    }
+
+    private FilePair Pair(string contentA, string contentB)
+    {
+        return new FilePair
+        {
+            Name = "Orders.csv",
+            PathA = WriteFile("a-orders.csv", contentA),
+            PathB = WriteFile("b-orders.csv", contentB)
+        };
     }
 
     private string WriteFile(string name, string content)

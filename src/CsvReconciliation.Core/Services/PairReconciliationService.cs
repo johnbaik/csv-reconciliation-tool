@@ -12,9 +12,12 @@ namespace CsvReconciliation.Core.Services;
 /// </summary>
 public class PairReconciliationService : IPairReconciliationService
 {
+    private const long BytesPerMb = 1024 * 1024;
+
     private readonly ReconciliationOptions options;
     private readonly ICsvFileRepository csvFileRepository;
     private readonly ISummaryRepository summaryRepository;
+    private readonly IPartitionService partitionService;
     private readonly IRowComparisonService rowComparisonService;
     private readonly ILogger<PairReconciliationService> logger;
 
@@ -22,12 +25,14 @@ public class PairReconciliationService : IPairReconciliationService
         IOptions<ReconciliationOptions> options,
         ICsvFileRepository csvFileRepository,
         ISummaryRepository summaryRepository,
+        IPartitionService partitionService,
         IRowComparisonService rowComparisonService,
         ILogger<PairReconciliationService> logger)
     {
         this.options = options.Value;
         this.csvFileRepository = csvFileRepository;
         this.summaryRepository = summaryRepository;
+        this.partitionService = partitionService;
         this.rowComparisonService = rowComparisonService;
         this.logger = logger;
     }
@@ -47,21 +52,23 @@ public class PairReconciliationService : IPairReconciliationService
             var outputFolder = Path.Combine(options.OutputFolder, Path.GetFileNameWithoutExtension(pair.Name));
             var columns = CombineColumns(csvFileRepository.ReadColumns(pair.PathA), csvFileRepository.ReadColumns(pair.PathB));
 
-            ComparisonResult result;
+            RowCounts counts;
             using (var writers = CreateWriters(outputFolder, columns))
             {
-                result = rowComparisonService.Compare(pair.PathA, pair.PathB, rule, writers);
+                if (IsLarge(pair.PathA, pair.PathB))
+                {
+                    counts = CompareInParts(pair, outputFolder, rule, writers);
+                }
+                else
+                {
+                    counts = rowComparisonService.Compare(pair.PathA, pair.PathB, rule, writers);
+                }
             }
 
             var summary = new PairSummary
             {
                 FileName = pair.Name,
-                TotalA = result.TotalA,
-                TotalB = result.TotalB,
-                Matched = result.Matched,
-                OnlyInA = result.OnlyInA,
-                OnlyInB = result.OnlyInB,
-                MalformedRows = result.MalformedRows,
+                Counts = counts,
                 ProcessingTimeMs = stopwatch.ElapsedMilliseconds
             };
 
@@ -69,7 +76,7 @@ public class PairReconciliationService : IPairReconciliationService
 
             logger.LogInformation(
                 "Finished {FileName} in {ProcessingTimeMs} ms: {Matched} matched, {OnlyInA} only in A, {OnlyInB} only in B, {MalformedRows} malformed",
-                pair.Name, summary.ProcessingTimeMs, summary.Matched, summary.OnlyInA, summary.OnlyInB, summary.MalformedRows);
+                pair.Name, summary.ProcessingTimeMs, counts.Matched, counts.OnlyInA, counts.OnlyInB, counts.MalformedRows);
 
             return summary;
         }
@@ -80,6 +87,64 @@ public class PairReconciliationService : IPairReconciliationService
         catch (UnauthorizedAccessException ex)
         {
             return CreateFailedSummary(pair, ex, stopwatch);
+        }
+    }
+
+    /// <summary>
+    /// A pair is large when one of its files is bigger than LargeFileThresholdMb.
+    /// </summary>
+    private bool IsLarge(string pathA, string pathB)
+    {
+        var thresholdBytes = options.LargeFileThresholdMb * BytesPerMb;
+        return csvFileRepository.GetFileSize(pathA) > thresholdBytes || csvFileRepository.GetFileSize(pathB) > thresholdBytes;
+    }
+
+    /// <summary>
+    /// Splits both files into WorkerCount buckets by row key, so bucket i of A only needs to be compared with
+    /// bucket i of B. The buckets are compared in parallel, at most WorkerCount at the same time, and all of them
+    /// write to the same output files (the writers have a lock). The buckets are deleted at the end.
+    /// </summary>
+    private RowCounts CompareInParts(FilePair pair, string outputFolder, MatchingRule rule, PairOutputWriters writers)
+    {
+        var partCount = options.WorkerCount;
+        var bucketFolder = Path.Combine(outputFolder, "buckets");
+
+        logger.LogInformation(
+            "{FileName} is larger than {LargeFileThresholdMb} MB: splitting it into {PartCount} parts",
+            pair.Name, options.LargeFileThresholdMb, partCount);
+
+        try
+        {
+            var bucketsA = partitionService.Split(pair.PathA!, PairOutputWriters.SideA, rule, partCount, bucketFolder, writers);
+            var bucketsB = partitionService.Split(pair.PathB!, PairOutputWriters.SideB, rule, partCount, bucketFolder, writers);
+
+            // One empty slot per part. Part i runs on its own thread and fills only slot i, so the threads never
+            // write to the same place and no lock is needed (a List.Add from many threads at once is not safe).
+            var partCounts = new RowCounts[partCount];
+            var parallelOptions = new ParallelOptions { MaxDegreeOfParallelism = partCount };
+
+            Parallel.For(0, partCount, parallelOptions, i =>
+            {
+                var partName = $"{pair.Name} part {i + 1} of {partCount}";
+                logger.LogInformation("Comparing {PartName}", partName);
+                partCounts[i] = rowComparisonService.Compare(bucketsA.BucketPaths[i], bucketsB.BucketPaths[i], rule, writers);
+                logger.LogInformation("Compared {PartName}", partName);
+            });
+
+            // The counts of all parts added together, plus the malformed rows found while splitting.
+            return new RowCounts
+            {
+                TotalA = partCounts.Sum(part => part.TotalA),
+                TotalB = partCounts.Sum(part => part.TotalB),
+                Matched = partCounts.Sum(part => part.Matched),
+                OnlyInA = partCounts.Sum(part => part.OnlyInA),
+                OnlyInB = partCounts.Sum(part => part.OnlyInB),
+                MalformedRows = bucketsA.MalformedRows + bucketsB.MalformedRows + partCounts.Sum(part => part.MalformedRows)
+            };
+        }
+        finally
+        {
+            csvFileRepository.DeleteFolder(bucketFolder);
         }
     }
 

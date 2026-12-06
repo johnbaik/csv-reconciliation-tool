@@ -13,5 +13,5 @@ public interface IRowComparisonService
     /// and the malformed rows to errors.csv.
     /// The FolderB file is loaded in memory; the FolderA file is read one row at a time.
     /// </summary>
-    ComparisonResult Compare(string pathA, string pathB, MatchingRule rule, PairOutputWriters writers);
+    RowCounts Compare(string pathA, string pathB, MatchingRule rule, PairOutputWriters writers);
 }
