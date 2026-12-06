@@ -2,6 +2,7 @@ using CsvReconciliation.Core.Configuration;
 using CsvReconciliation.Core.Models;
 using CsvReconciliation.Core.Repositories;
 using CsvReconciliation.Core.Services;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
 namespace CsvReconciliation.Tests.Services;
@@ -18,7 +19,7 @@ public class RowComparisonServiceTests
     {
         folder = Directory.CreateTempSubdirectory().FullName;
         repository = new CsvFileRepository(Options.Create(new ReconciliationOptions()));
-        comparisonService = new RowComparisonService(repository, new RowKeyService());
+        comparisonService = new RowComparisonService(repository, new RowKeyService(), NullLogger<RowComparisonService>.Instance);
     }
 
     [TestCleanup]
@@ -98,7 +99,7 @@ public class RowComparisonServiceTests
     }
 
     [TestMethod]
-    public void it_leaves_malformed_rows_out_of_the_comparison()
+    public void it_writes_malformed_rows_to_errors_and_leaves_them_out_of_the_comparison()
     {
         // ARRANGE
         var fileA = WriteFile("a.csv", "InvoiceId,Amount\nINV-1,10\nINV-2,20,extra\n");
@@ -111,29 +112,24 @@ public class RowComparisonServiceTests
         Assert.AreEqual(1, result.TotalA);
         Assert.AreEqual(1, result.Matched);
         Assert.AreEqual(0, result.OnlyInA);
+        Assert.AreEqual(1, result.MalformedRows);
+        Assert.AreEqual(
+            "Side,RowNumber,Error,RawText\r\nA,3,\"The row has 3 fields, but there are 2 columns.\",\"INV-2,20,extra\"\r\n",
+            ReadOutput("errors.csv"));
     }
 
     /// <summary>
-    /// Runs the comparison with the three output files in the test folder.
-    /// matched.csv gets every column twice (A. and B.); the only-in files get the columns as they are.
+    /// Runs the comparison with the four output files in the test folder.
     /// </summary>
     private ComparisonResult Compare(string fileA, string fileB, MatchingRule rule, List<string> columns)
     {
-        var matchedColumns = new List<string>();
-        foreach (var column in columns)
-        {
-            matchedColumns.Add(RowComparisonService.ColumnPrefixA + column);
-        }
-        foreach (var column in columns)
-        {
-            matchedColumns.Add(RowComparisonService.ColumnPrefixB + column);
-        }
+        using var writers = new PairOutputWriters(
+            repository.CreateWriter(Path.Combine(folder, "matched.csv"), RowComparisonService.MatchedColumns(columns)),
+            repository.CreateWriter(Path.Combine(folder, "only-in-folderA.csv"), columns),
+            repository.CreateWriter(Path.Combine(folder, "only-in-folderB.csv"), columns),
+            repository.CreateWriter(Path.Combine(folder, "errors.csv"), PairOutputWriters.ErrorColumns()));
 
-        using var matchedWriter = repository.CreateWriter(Path.Combine(folder, "matched.csv"), matchedColumns);
-        using var onlyInAWriter = repository.CreateWriter(Path.Combine(folder, "only-in-folderA.csv"), columns);
-        using var onlyInBWriter = repository.CreateWriter(Path.Combine(folder, "only-in-folderB.csv"), columns);
-
-        return comparisonService.Compare(fileA, fileB, rule, matchedWriter, onlyInAWriter, onlyInBWriter);
+        return comparisonService.Compare(fileA, fileB, rule, writers);
     }
 
     private string WriteFile(string name, string content)

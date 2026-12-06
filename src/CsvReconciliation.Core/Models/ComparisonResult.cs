@@ -29,4 +29,9 @@ public record ComparisonResult
     /// Number of rows found only in the FolderB file.
     /// </summary>
     public int OnlyInB { get; init; }
+
+    /// <summary>
+    /// Number of malformed rows in both files. They are written to errors.csv and left out of the comparison.
+    /// </summary>
+    public int MalformedRows { get; init; }
 }
